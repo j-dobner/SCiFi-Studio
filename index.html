@@ -303,7 +303,7 @@ No historical artwork collections are included in this preview.
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v24.2 dev</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
+    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v24.3 dev</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
     <div class="top-actions"><span class="statuspill"><i></i> Works offline · no sign-in</span><div class="divider-v"></div><input id="projectName" class="projectname" value="Untitled figure" title="Project name" aria-label="Project name" /></div>
     <div class="top-right"><button class="btn icononly optional" id="undoBtn" title="Undo (Ctrl+Z)"></button><button class="btn icononly optional" id="redoBtn" title="Redo (Ctrl+Y)"></button><div class="divider-v optional"></div><button class="btn optional" id="templatesBtn"></button><button class="btn" id="newProjectBtn" title="New figure"></button><button class="btn" id="galleryBtn" title="Saved projects gallery"></button><button class="btn" id="saveBtn"></button><button class="btn primary" id="exportBtn"></button></div>
   </header>
@@ -1619,8 +1619,8 @@ function handleUp(e){if(penDrag){penDrag=null;return}if(!pointer)return;let s=po
  else if(s.kind==='drawBox'){if(s.moved){let x=Math.min(s.start.x,p.x),y=Math.min(s.start.y,p.y),w=Math.abs(p.x-s.start.x),h=Math.abs(p.y-s.start.y);if(w>10&&h>10){let o=makeShape(drawKind,x,y,w,h);objects.push(o);selectOnly(o.id);pushHistory(s.before)}}scifiAfterDraw('box')}
  else if(s.kind==='marquee'){if(s.moved){const rect=marqueeRect(s.start,p),hits=objects.filter(o=>hitsMarquee(o,rect)).map(o=>o.id);selection([...s.base,...hits])}else if(!s.additive)selectOnly(null)}
  else if(s.kind==='resize'||s.kind==='group-resize'||s.kind==='rotate'||s.kind==='move'){
-  if(uiMobileActive&&e.pointerType==='touch'&&s.kind==='move'&&!s.moved&&s.hitId){pointer=null;scifiNext.guide=[];uiMobileTap(s.hitId,e);render();return}
-  if(uiMobileActive&&e.pointerType==='touch')uiMobileLastTap=null;
+  if(uiMobileActive&&['touch','pen'].includes(e.pointerType)&&s.kind==='move'&&!s.moved&&s.hitId){pointer=null;scifiNext.guide=[];uiMobileTap(s.hitId,e);render();return}
+  if(uiMobileActive&&['touch','pen'].includes(e.pointerType))uiMobileLastTap=null;
   if(s.kind==='move'&&!s.moved&&s.shiftClick&&s.hitId){toggleSelected(s.hitId);lastTextClick=null}
   else if(s.kind==='move'&&!s.moved&&s.hitId){
    let id=s.hitId,o=objects.find(x=>x.id===id),now=performance.now();
@@ -1803,7 +1803,7 @@ contextMenu.addEventListener('click',e=>{let align=e.target.closest('[data-conte
  if(action==='group')groupSelection();if(action==='ungroup')ungroupSelection();if(action==='save-group-icon')saveSelectionAsIcon();if(action==='change-variant'){const o=scifiVariantTarget(),a=scifiObjectAsset(o);if(a)scifiOpenFamilyPicker(a,{existingId:o.id})}if(action==='flip-h')flipSelection('h');if(action==='flip-v')flipSelection('v');
 });
 stage.addEventListener('contextmenu',e=>{
- e.preventDefault();if(!$('#modalOverlay').classList.contains('hidden'))return;
+ e.preventDefault();if(uiMobileActive&&(e.pointerType==='pen'||performance.now()-uiMobileBarrelTime<800))return;if(!$('#modalOverlay').classList.contains('hidden'))return;
  const target=e.target.closest('[data-id]');
  if(target&&!selectedIds.has(target.dataset.id)){selectOnly(target.dataset.id);render()}
  stage.focus({preventScroll:true});setTool('select');openContextMenu(e.clientX,e.clientY,point(e));
@@ -2953,7 +2953,7 @@ function scifiOpenFamilyPicker(asset,where={}){
  $('#scifiFamilyApply').onclick=()=>{if(oldId){const id=oldId;closeModal();scifiReplaceVariant(id,choice)}else{scifiVariantUse.set(fam.id,choice.id);const {x=440,y=250,withLabel=false}=where;closeModal();addAsset(choice.id,x,y,withLabel);renderAssets()}};
 }
 // Double-click a completed path to enter node editing without ungrouping or switching tools manually.
-stage.addEventListener('dblclick',e=>{if(uiMobileActive&&performance.now()-uiMobileTouchTime<700)return;const el=e.target.closest('[data-id]');const id=el?.dataset.id;const o=objects.find(v=>v.id===id);if(!o||o.type!=='path')return;setTool('select');selectIndividual(id);activePathEditId=id;scifiSelectedNodeIndex=0;render();e.preventDefault()},true);
+stage.addEventListener('dblclick',e=>{if(uiMobileActive&&(uiMobileMulti||performance.now()-uiMobileTouchTime<700||performance.now()-uiMobileBarrelTime<800))return;const el=e.target.closest('[data-id]');const id=el?.dataset.id;const o=objects.find(v=>v.id===id);if(!o||o.type!=='path')return;setTool('select');selectIndividual(id);activePathEditId=id;scifiSelectedNodeIndex=0;render();e.preventDefault()},true);
 // Add Change variant to properties, and complete native node-level editing.
 const scifiOriginalInspector=renderInspector;
 renderInspector=function(){
@@ -4809,7 +4809,10 @@ function uiMobileSetPanel(name){
  if(!name)closeContextMenu();
 }
 uiMobileBackdrop.onclick=()=>uiMobileSetPanel('');
-const uiMobileSelectBtn=uiMobileButton(uiMobileQuick,'uiMobileSelect','Select',()=>{uiMobileSetPan(false);uiMobileSetPanel('');setTool('select')});
+let uiMobileMulti=false,uiMobileToggleContact=null,uiMobilePenInfo='',uiMobilePenDebug=false,uiMobileBarrelTime=-Infinity;
+const uiMobileSelectBtn=uiMobileButton(uiMobileQuick,'uiMobileSelect','Select',()=>{uiMobileSetMulti(false);uiMobileSetPan(false);uiMobileSetPanel('');setTool('select')});
+const uiMobileMultiBtn=uiMobileButton(uiMobileQuick,'uiMobileMulti','Multi',()=>{if(pointer||uiMobileEditPointer!==null||uiMobilePinch)return;uiMobileSetPan(false);uiMobileSetPanel('');setTool('select');uiMobileSetMulti(!uiMobileMulti)});uiMobileMultiBtn.title='Tap objects to add or remove them from selection';uiMobileMultiBtn.setAttribute('aria-label','Multi-select');
+function uiMobileSetMulti(on){uiMobileMulti=!!on;uiMobileLastTap=null;uiMobileRefreshStatus()}
 const uiMobilePanBtn=uiMobileButton(uiMobileQuick,'uiMobilePan','Pan',()=>{uiMobileSetPanel('');uiMobileSetPan(!uiMobilePan)});
 uiMobileButton(uiMobileQuick,'uiMobileFit','Fit',()=>{uiMobileSetPanel('');nxFitAvailable()});
 uiMobileButton(uiMobileQuick,'uiMobileUndo','↶',()=>undo()).setAttribute('aria-label','Undo');
@@ -4817,20 +4820,21 @@ uiMobileButton(uiMobileQuick,'uiMobileRedo','↷',()=>redo()).setAttribute('aria
 const uiMobileZoom=document.createElement('span');uiMobileZoom.className='ui-mobile-zoom';uiMobileQuick.append(uiMobileZoom);
 function uiMobileRefreshStatus(){
  uiMobileZoom.textContent=Math.round(zoom*100)+'%';
- uiMobileStatus.textContent=uiMobilePan?'Pan mode · drag or pinch with two fingers':('Edit mode · '+({select:'tap to select · double-tap to edit/add · pinch to zoom',text:'tap to insert text',box:'drag to draw shape',pen:'tap or drag path nodes',polyPen:'tap path nodes'}[activeTool]||activeTool));
+ uiMobileStatus.textContent=uiMobilePenDebug&&uiMobilePenInfo?uiMobilePenInfo:uiMobilePan?'Pan mode · drag or pinch with two fingers':uiMobileMulti?'Multi-select · tap to add/remove · Select to move':('Edit mode · '+({select:'tap to select · double-tap to edit · pinch to zoom',text:'tap to insert text',box:'drag to draw shape',pen:'tap or drag path nodes',polyPen:'tap path nodes'}[activeTool]||activeTool));
+ uiMobileMultiBtn.classList.toggle('active',uiMobileMulti&&!uiMobilePan);uiMobileMultiBtn.setAttribute('aria-pressed',String(uiMobileMulti&&!uiMobilePan));
  uiMobilePanBtn.classList.toggle('active',uiMobilePan);uiMobilePanBtn.setAttribute('aria-pressed',String(uiMobilePan));
- uiMobileSelectBtn.classList.toggle('active',!uiMobilePan&&activeTool==='select');
+ uiMobileSelectBtn.classList.toggle('active',!uiMobilePan&&!uiMobileMulti&&activeTool==='select');
 }
 function uiMobileSetPan(on){
  if(pointer||penDrag||uiMobileEditPointer!==null||uiMobilePinch)return;
- uiMobilePan=!!on;if(!uiMobilePinch){uiMobileFingers.clear();uiMobileGesture=null}nxApp.classList.toggle('ui-mobile-pan',uiMobilePan);uiMobileRefreshStatus()
+ uiMobilePan=!!on;if(on)uiMobileMulti=false;if(!uiMobilePinch){uiMobileFingers.clear();uiMobileGesture=null}nxApp.classList.toggle('ui-mobile-pan',uiMobilePan);uiMobileRefreshStatus()
 }
 const uiMobileZoomBase=setZoom;setZoom=function(v){uiMobileZoomBase(v);uiMobileRefreshStatus()};
-const uiMobileToolBase=setTool;setTool=function(name){uiMobileToolBase(name);if(uiMobileActive){uiMobileSetPan(false);if(uiMobilePanel==='tools')uiMobileSetPanel('')}uiMobileRefreshStatus()};
+const uiMobileToolBase=setTool;setTool=function(name){uiMobileToolBase(name);if(name!=='select')uiMobileMulti=false;if(uiMobileActive){uiMobileSetPan(false);if(uiMobilePanel==='tools')uiMobileSetPanel('')}uiMobileRefreshStatus()};
 const uiMobilePanelsBase=nxUpdatePanels;nxUpdatePanels=function(){uiMobilePanelsBase();if(uiMobileActive)for(const id of ['left','right','pages','tools'])nxApp.classList.remove('nx-hide-'+id)};
 function uiMobileApply(){
  const next=uiMobileQuery.matches;if(next===uiMobileActive)return;
- uiMobileActive=next;if(!next)for(const el of [penPanel,branchPanel,uiMobileSelection]){el.style.removeProperty('left');el.style.removeProperty('top');delete el.dataset.mobileMoved}nxApp.classList.toggle('ui-mobile',next);document.body.classList.toggle('ui-mobile-device',next);uiMobileStatus.hidden=!next;
+ uiMobileActive=next;if(!next){uiMobileMulti=false;uiMobileToggleContact=null;uiMobilePenDebug=false}if(!next)for(const el of [penPanel,branchPanel,uiMobileSelection]){el.style.removeProperty('left');el.style.removeProperty('top');delete el.dataset.mobileMoved}nxApp.classList.toggle('ui-mobile',next);document.body.classList.toggle('ui-mobile-device',next);uiMobileStatus.hidden=!next;
  uiMobileSetPanel('');uiMobileSetPan(false);nxUpdatePanels();requestAnimationFrame(()=>nxFitAvailable());
 }
 uiMobileQuery.addEventListener('change',uiMobileApply);
@@ -4855,21 +4859,47 @@ function uiMobileEditOne(id){
  uiMobileSetPanel('properties')
 }
 function uiMobileTap(id,e){
- const now=performance.now(),key=objects.find(o=>o.id===id)?.groupId&&!activeGroupEditId?'group:'+objects.find(o=>o.id===id).groupId:id;
- const prev=uiMobileLastTap,before=uiMobileBeforeTouch?.selection||[];
- if(prev&&prev.key===key&&now-prev.time<420&&Math.hypot(e.clientX-prev.x,e.clientY-prev.y)<28){
-  uiMobileLastTap=null;
-  const members=idsInGroup(id),prior=prev.before.filter(v=>objects.some(o=>o.id===v&&!o.hidden&&!o.locked));
-  if(prior.some(v=>!members.includes(v))){selection([...prior,...members]);return}
-  selectOnly(id);uiMobileEditOne(id);return
+ const now=performance.now(),o=objects.find(o=>o.id===id);if(!o||o.hidden||o.locked)return;
+ const key=o.groupId&&!activeGroupEditId?'group:'+o.groupId:id,prev=uiMobileLastTap;
+ if(prev&&prev.key===key&&now-prev.time<550&&Math.hypot(e.clientX-prev.x,e.clientY-prev.y)<32){
+  uiMobileLastTap=null;selectOnly(id);uiMobileEditOne(id);return
  }
- uiMobileLastTap={key,time:now,x:e.clientX,y:e.clientY,before:[...before]};
+ uiMobileLastTap={key,time:now,x:e.clientX,y:e.clientY};
+}
+function uiMobileObjectAt(e){
+ const candidates=[e.target,...document.elementsFromPoint(e.clientX,e.clientY)];
+ for(const el of candidates){
+  const node=el?.closest?.('[data-id],[data-arrow-body]');
+  if(!node||!stage.contains(node))continue;
+  const id=node.dataset.id||node.dataset.arrowBody,o=objects.find(v=>v.id===id);
+  if(o&&!o.hidden&&!o.locked&&o.type!=='reference')return id
+ }
+ return null
+}
+function uiMobileBarrel(e){return e.pointerType==='pen'&&(e.button===2||(e.buttons&2)!==0)}
+function uiMobileReportPen(e){
+ if(e.pointerType!=='pen')return;
+ uiMobilePenInfo='S Pen '+e.type+' · button '+e.button+' · buttons '+e.buttons+' · pressure '+Number(e.pressure||0).toFixed(2);
+ if(uiMobilePenDebug)uiMobileRefreshStatus()
+}
+function uiMobileStartToggle(e){
+ uiMobileConsume(e);uiMobileLastTap=null;
+ uiMobileToggleContact={pointerId:e.pointerId,id:uiMobileObjectAt(e),x:e.clientX,y:e.clientY,moved:false,barrel:uiMobileBarrel(e)};
+ if(uiMobileToggleContact.barrel)uiMobileBarrelTime=performance.now();
+ try{canvasShell.setPointerCapture(e.pointerId)}catch{}
+}
+function uiMobileFinishToggle(e){
+ const t=uiMobileToggleContact;if(!t||t.pointerId!==e.pointerId)return false;
+ uiMobileConsume(e);uiMobileToggleContact=null;
+ if(e.type==='pointerup'&&!t.moved&&t.id){toggleSelected(t.id);render()}
+ if(t.barrel)uiMobileBarrelTime=performance.now();
+ return true
 }
 function uiMobileCaptureBefore(){
  return {snapshot:snapshot(),selection:[...selectedIds],pen:structuredClone(penPoints),tool:activeTool,undos:[...undos],redos:[...redos],path:activePathEditId,node:scifiSelectedNodeIndex}
 }
 function uiMobileCancelTouchEdit(){
- const b=uiMobileBeforeTouch;pointer=null;penDrag=null;arrowDraft=null;scifiNext.guide=[];lastTextClick=null;uiMobileLastTap=null;
+ uiMobileToggleContact=null;const b=uiMobileBeforeTouch;pointer=null;penDrag=null;arrowDraft=null;scifiNext.guide=[];lastTextClick=null;uiMobileLastTap=null;
  if(!b)return;
  restoreSnapshot(b.snapshot);undos=b.undos;redos=b.redos;selection(b.selection);activePathEditId=b.path;scifiSelectedNodeIndex=b.node;
  if(activeTool!==b.tool)uiMobileToolBase(b.tool);
@@ -4877,7 +4907,7 @@ function uiMobileCancelTouchEdit(){
 }
 canvasShell.addEventListener('pointerdown',e=>{
  if(!uiMobileActive||e.pointerType==='mouse')return;
- if(e.pointerType==='pen'){if(uiMobilePinch||uiMobilePan){uiMobileConsume(e);return}if(uiMobileEditPointer!==null){uiMobileConsume(e);return}uiMobileEditPointer=e.pointerId;return}
+ if(e.pointerType==='pen'){uiMobileReportPen(e);if(uiMobilePinch||uiMobilePan||uiMobileEditPointer!==null){uiMobileConsume(e);return}uiMobileEditPointer=e.pointerId;uiMobileBeforeTouch=uiMobileCaptureBefore();if(activeTool==='select'&&(uiMobileMulti||uiMobileBarrel(e)))uiMobileStartToggle(e);return}
  uiMobileTouchTime=performance.now();
  uiMobileFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(uiMobilePan||uiMobilePinch||uiMobileFingers.size>=2){
@@ -4887,10 +4917,12 @@ canvasShell.addEventListener('pointerdown',e=>{
   uiMobileRebase();return
  }
  if(uiMobileEditPointer!==null){uiMobileFingers.delete(e.pointerId);uiMobileConsume(e);return}
- uiMobileEditPointer=e.pointerId;uiMobileBeforeTouch=uiMobileCaptureBefore()
+ uiMobileEditPointer=e.pointerId;uiMobileBeforeTouch=uiMobileCaptureBefore();if(activeTool==='select'&&uiMobileMulti)uiMobileStartToggle(e)
 },true);
 canvasShell.addEventListener('pointermove',e=>{
  if(!uiMobileActive||e.pointerType==='mouse')return;
+ if(e.pointerType==='pen')uiMobileReportPen(e);
+ if(uiMobileToggleContact?.pointerId===e.pointerId){uiMobileConsume(e);if(Math.hypot(e.clientX-uiMobileToggleContact.x,e.clientY-uiMobileToggleContact.y)>12)uiMobileToggleContact.moved=true;return}
  if(!uiMobilePan&&!uiMobilePinch){if(uiMobileEditPointer!==null&&e.pointerId!==uiMobileEditPointer)uiMobileConsume(e);return}
  uiMobileConsume(e);if(!uiMobileFingers.has(e.pointerId)||!uiMobileGesture)return;
  uiMobileFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=uiMobileCentroid(),g=uiMobileGesture;
@@ -4906,8 +4938,9 @@ function uiMobileEnd(e){
  }
  uiMobileFingers.delete(e.pointerId);
  if(e.pointerId===uiMobileEditPointer){
-  uiMobileEditPointer=null;
-  if(e.type==='pointercancel'&&e.pointerType==='touch'){uiMobileConsume(e);uiMobileCancelTouchEdit()}
+  uiMobileEditPointer=null;uiMobileReportPen(e);
+  if(uiMobileFinishToggle(e)){uiMobileBeforeTouch=null;return}
+  if(e.type==='pointercancel'&&(e.pointerType==='touch'||e.pointerType==='pen')){uiMobileConsume(e);uiMobileCancelTouchEdit()}
   else queueMicrotask(()=>{uiMobileBeforeTouch=null});
   return
  }
@@ -4917,6 +4950,7 @@ canvasShell.addEventListener('pointerup',uiMobileEnd,true);canvasShell.addEventL
 canvasShell.addEventListener('lostpointercapture',e=>{
  // Capture transfers from stage to shell when pinching: do not drop those contacts.
  if(uiMobilePinch||uiMobilePan)return;
+ if(uiMobileToggleContact?.pointerId===e.pointerId)uiMobileToggleContact=null;
  if(e.pointerId===uiMobileEditPointer){uiMobileEditPointer=null;uiMobileFingers.delete(e.pointerId);uiMobileCancelTouchEdit()}
 });
 document.addEventListener('keydown',e=>{if(uiMobileActive&&uiMobilePanel&&e.key==='Escape'&&$('#modalOverlay').classList.contains('hidden'))uiMobileSetPanel('')});
@@ -4959,6 +4993,8 @@ uiMobileButton(uiMobileSelection,'uiMobileSelDuplicate','Duplicate',()=>duplicat
 uiMobileButton(uiMobileSelection,'uiMobileSelDelete','Delete',()=>deleteSelected());
 uiMobileButton(uiMobileSelection,'uiMobileSelEdit','Edit',()=>uiMobileSetPanel('properties'));
 uiMobileButton(uiMobileSelection,'uiMobileSelClear','×',()=>{selectOnly(null);render()}).setAttribute('aria-label','Clear selection');
+const uiMobilePenTest=uiMobileButton($('.toolbar'), 'uiMobilePenTest','S Pen test',()=>{uiMobilePenDebug=!uiMobilePenDebug;uiMobilePenInfo=uiMobilePenDebug?'S Pen test · hover or press side button on canvas':'';uiMobileSetPanel('');uiMobileRefreshStatus();showToast(uiMobilePenDebug?'S Pen event test on · see status strip':'S Pen event test off')});uiMobilePenTest.style.display='none';
+const uiMobileExtraCss=document.createElement('style');uiMobileExtraCss.textContent='body.ui-mobile-device #uiMobilePenTest{display:inline-flex!important}.app.ui-mobile .ui-mobile-quick{justify-content:flex-start}.app.ui-mobile .ui-mobile-quick .btn{min-width:40px;padding:4px 6px}.app.ui-mobile .ui-mobile-status{min-height:18px}';document.head.append(uiMobileExtraCss);
 function uiMobileFloatRefresh(){
  const on=uiMobileActive&&!uiMobilePanel&&!uiMobilePan&&!uiMobilePinch&&activeTool==='select'&&selectedIds.size>0;
  uiMobileSelection.classList.toggle('hidden',!on);uiMobileCount.textContent=selectedIds.size===1?'1 selected':selectedIds.size+' selected';

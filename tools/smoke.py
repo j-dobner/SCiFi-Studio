@@ -774,12 +774,28 @@ with sync_playwright() as p:
             objects.push(a,b);window.mobileA=a.id;window.mobileB=b.id;selectOnly(a.id);render();
         }""")
         assert page.locator("#uiMobileSelection").is_visible()
+        # v24.3: dedicated touch multi-select, independent of tap timing.
+        page.locator("#uiMobileMulti").tap()
+        assert page.locator("#uiMobileMulti").get_attribute("aria-pressed")=="true"
         assert page.evaluate("""() => {
-            uiMobileBeforeTouch={selection:[mobileA]};selectOnly(mobileB);
-            uiMobileTap(mobileB,{clientX:120,clientY:120});
-            uiMobileBeforeTouch={selection:[mobileB]};
-            uiMobileTap(mobileB,{clientX:120,clientY:120});uiMobileBeforeTouch=null;render();
-            return selectedIds.has(mobileA)&&selectedIds.has(mobileB)
+            function tap(id,seq,type='touch',button=0,buttons=1){
+                const el=stage.querySelector('[data-id="'+id+'"]'),r=el.getBoundingClientRect();
+                const opts={bubbles:true,cancelable:true,pointerType:type,pointerId:seq,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button,buttons};
+                el.dispatchEvent(new PointerEvent('pointerdown',opts));
+                canvasShell.dispatchEvent(new PointerEvent('pointerup',{...opts,buttons:0}));
+            }
+            window.mobileTestTap=tap;
+            tap(mobileB,31);if(!selectedIds.has(mobileA)||!selectedIds.has(mobileB))return false;
+            tap(mobileA,32);if(selectedIds.has(mobileA)||!selectedIds.has(mobileB))return false;
+            tap(mobileA,33);return selectedIds.size===2;
+        }""")
+        page.locator("#uiMobileSelect").tap()
+        assert page.evaluate("selectedIds.size===2 && !uiMobileMulti")
+        assert page.evaluate("""() => {
+            mobileTestTap(mobileA,34,'pen',2,2);
+            if(selectedIds.has(mobileA)||!selectedIds.has(mobileB))return false;
+            mobileTestTap(mobileA,35,'pen',0,3);
+            return selectedIds.size===2 && objects.length===2 && !uiMobileMulti;
         }""")
         page.locator("#uiMobileSelDuplicate").tap()
         assert page.evaluate("objects.length===4")
