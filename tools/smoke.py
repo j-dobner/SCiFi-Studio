@@ -801,6 +801,37 @@ with sync_playwright() as p:
         assert page.evaluate("objects.length===4")
         page.locator("#uiMobileSelDelete").tap()
         assert page.evaluate("objects.length===2")
+        # v24.4: real touch taps on an SVG object, not a direct recognizer call.
+        page.locator("#uiMobileFit").tap()
+        page.evaluate("selectOnly(null);render()")
+        target=page.locator("[data-id]").filter(has=page.locator("ellipse")).first
+        # Determine center from the actual shape rather than fixed page coordinates.
+        xy=page.evaluate("""() => {
+            const r=stage.querySelector('[data-id="'+mobileA+'"]').getBoundingClientRect();
+            return [r.left+r.width/2,r.top+r.height/2]
+        }""")
+        page.touchscreen.tap(*xy)
+        assert page.evaluate("selectedIds.has(mobileA) && uiMobileEditPointer===null")
+        page.touchscreen.tap(*xy)
+        assert page.evaluate("uiMobilePanel==='properties'")
+        page.locator("#uiMobileClose-right").tap()
+        # Alternate touch -> pen -> touch; no cross-input double tap or stuck ownership.
+        assert page.evaluate("""() => {
+            function tap(id,seq,type){
+                const el=stage.querySelector('[data-id="'+id+'"]'),r=el.getBoundingClientRect();
+                const o={bubbles:true,cancelable:true,pointerType:type,pointerId:seq,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0,buttons:1};
+                el.dispatchEvent(new PointerEvent('pointerdown',o));
+                canvasShell.dispatchEvent(new PointerEvent('pointerup',{...o,buttons:0}));
+            }
+            tap(mobileB,51,'touch');tap(mobileA,52,'pen');tap(mobileB,53,'touch');
+            if(!selectedIds.has(mobileB)||selectedIds.size!==1||uiMobileEditPointer!==null||uiMobilePanel)return false;
+            uiMobileSetInputMode('stylus');const before=JSON.stringify(objects);
+            tap(mobileA,54,'touch');
+            if(!selectedIds.has(mobileB)||uiMobileNavigation||JSON.stringify(objects)!==before)return false;
+            tap(mobileA,55,'pen');
+            const ok=selectedIds.has(mobileA)&&selectedIds.size===1&&uiMobileEditPointer===null;
+            uiMobileSetInputMode('hybrid');return ok;
+        }""")
         page.evaluate("restoreSnapshot(mobileOriginal);selectOnly(null);render()")
         assert page.evaluate("JSON.stringify(currentProjectData())")==before
         page.locator("#uiMobileFit").tap()
