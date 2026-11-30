@@ -2,17 +2,74 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-v22.1 public preview · 27 November 2026
+**v24.5 public preview · 30 November 2026**
 
-[**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license](LICENSE) · [Artwork license](artwork/LICENSE.md)
+[**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
-## Get started
+SCiFi Studio (Stem Cell integrated Figure illustrator) is an offline-first, browser-based workspace for creating editable scientific illustrations, graphical abstracts, experimental workflows and publication figures. It uses the same native editing engine and project format on desktop, tablet and phone.
 
-1. Click the download link above to save `SCiFi-Studio.html` directly as a GitHub Release attachment. Alternatively, use the [repository file](SCiFi-Studio.html) and its Download raw file button.
-2. Open it in a current desktop browser. No installation, account or server is required.
-3. Draw, edit and assemble figures; save editable projects locally or export SVG/PNG. Save project (Ctrl/Cmd+S) opens a native Save As dialog where supported; otherwise enter a filename and use the browser's download settings to choose a folder. Each workspace panel has a labeled Collapse / Expand button.
+## Quick start
 
-The preview contains vector drawing and layout tools, editable paths and shapes, text and arrows, an icon editor, synthetic plot tools, local project import/export and 471 editable scientific illustrations: 329 molecular biology, 13 human organoids, 36 expanded cell atlas, 19 early progenitors, 17 original lineage illustrations, 34 embryogenesis illustrations and all 23 Carnegie stages. Molecular variants are grouped into families by default; enable **Show individual variants** for the complete count. Other unresolved private artwork, including laboratory essentials, branded instruments and legacy drawings, is excluded.
+1. Download the standalone HTML using the link above. No GitHub account, installation or server is required. The file is the application, not an exported figure.
+2. Open the downloaded file in a current desktop browser (Chromium-based browsers are the automated test baseline). On mobile, open the local HTML in a compatible browser rather than a file-preview app. Local-file behavior varies across operating systems and browsers.
+3. Choose an illustration from the library, add text or draw a shape. Select elements to adjust their properties.
+4. Save an editable project using **Save project** (Ctrl/Cmd+S on desktop). Use **Open project** to continue editing later; retain the project file separately from the HTML application.
+5. Use **Export** to produce a figure for a manuscript, presentation or further vector editing. Save your project first.
+
+All core editing runs locally. No account is needed to edit. Browser-local recovery, favorites and preferences are best effort; they may be lost if storage is cleared, the HTML is moved or a different browser is used. Always save important work as project files.
+
+## Desktop workflow
+
+| Task | How to use SCiFi |
+| --- | --- |
+| Insert illustrations | Search the left library by name or category. Choose a family/variant and insert it or drag it onto the canvas. Enable **Show individual variants** for the complete library. |
+| Select and transform | Click an object, drag to move it, or use its resize/rotation handles. Ctrl/Cmd-click toggles selection; drag on empty canvas for rectangular selection. The Properties panel provides numeric position and size, alignment and distribution. |
+| Edit native artwork | Double-click a native illustration to enter its editor, or select a group and edit its components. Use Layers to inspect, reorder, lock or hide elements. Group/ungroup, duplicate and delete selected objects. |
+| Draw | Choose geometric shapes, arrows, connectors, branching connectors or the pen tools. For Bézier paths, click for a corner and drag for curve handles; use Finish open or Close + fill. Edit native path nodes and combine compatible shapes. |
+| Add text | Choose Text, click the canvas, then double-click the label to open rich text. Select characters to format. Use **Text box · background & border** for background, border, padding and corner radius. Fixed boxes resize independently of the text. |
+| Build diagrams | Use the biological structure generator, molecular structure tools, connectors and reusable custom icons. The built-in plot builder creates illustrative/synthetic plots, not an analysis of imported experimental data. |
+| Layout | Set page dimensions in px, mm, cm or in; use rulers, guides, smart snapping, alignment and distribution. Create additional pages with the page dock. Panel layout provides nonprinting frames and optional editable panel labels. |
+| Harmonize formatting | Use Format painter, Figure colors, Typography and Line widths to preview and apply compatible native formatting changes. Locked/hidden or imported artwork may be excluded. |
+| Customize workspace | Collapse or resize panels, use Focus canvas, and open Preferences to configure common workspace settings. |
+
+## Phone and tablet workflow
+
+The adaptive workspace activates automatically on narrow screens and suitable coarse-pointer devices. Larger devices can retain the desktop layout.
+
+- **Library / Edit / Layers / Pages / Tools** open the corresponding workspace panels; tap Done to return to the canvas.
+- **Select**: tap an object to select; drag to move; double-tap to edit. For text, the floating Edit action opens the rich text editor directly.
+- **Multi**: tap individual objects to add or remove them; return to Select to move the selection together. The floating selection menu offers duplication, deletion, editing and deselection.
+- **Pinch** with two fingers to zoom and pan while editing. Pan mode also allows single-finger navigation. Fit restores the page view.
+- Drawing tools use compact floating controls; drag their grip to reposition them and expand Options for additional settings.
+- Under **Tools → Canvas input**, choose Hybrid (default), Stylus priority (finger navigation, pen editing; finger double-tap can still open text), or Finger mode (no special pen-button shortcut).
+- The S Pen side-button multi-select shortcut is experimental and can be disabled. Tools → S Pen test displays received browser pointer events. Samsung/Android and other devices may intercept the physical button.
+- Newly inserted mobile text opens the rich editor. Save or Cancel explicitly; keyboard resizing should not dismiss the editor.
+
+Desktop and mobile share editable project files. Phone/tablet workflows have automated Chromium touch tests and initial Samsung testing, but not comprehensive testing on all devices or advanced dialogs.
+
+## Save, recover and export
+
+**Save project** preserves editable figure pages, native objects and project resources. Browser storage is not a permanent backup. Recovery offers local checkpoints; use it to recover interrupted work, not as a replacement for saving. Keep the original editable project alongside any published figure.
+
+| Export | Best for | Notes |
+| --- | --- | --- |
+| SVG | Vector figures and further editing | Physical dimensions; preserves vector artwork where applicable. Imported raster images remain raster. |
+| PNG | Transparent or opaque raster figures | Configurable DPI and physical-resolution metadata. |
+| TIFF | Lossless RGB raster submission | Baseline uncompressed RGB, white background, DPI metadata. |
+| JPEG | Compact raster preview | Lossy RGB, white background, quality 95%, DPI metadata. |
+| PDF | Raster document at physical page size | Single-page RGB raster PDF, not a vector PDF. |
+
+Raster exports support 1–2400 DPI within 40 megapixels and 16,384 px per side. Export is for the current page; check journal-specific size, DPI, fonts and other requirements before submission. Nonprinting guides and locked reference overlays are excluded. SCiFi does not yet provide calibrated microscopy tools, experimental data import, true vector PDF or comprehensive publication preflight.
+
+## Illustration library and reuse
+
+The built-in library contains **471 cleared native editable illustrations**: 329 molecular biology, 13 human organoids, 36 expanded cell atlas, 19 early progenitors, 17 original lineage illustrations, 34 embryogenesis illustrations and 23 Carnegie stages. Molecular variants are grouped by default. Import your own images/SVGs and save reusable custom icons or icon packs as needed; imported artwork may not be natively editable and its rights remain your responsibility. Unresolved private artwork, including laboratory essentials, branded instruments and legacy drawings, is excluded.
+
+The software is MIT-licensed; cleared original built-in artwork is dedicated under CC0 1.0, including commercial reuse. User imports and third-party rights are not covered. Illustrations are schematic; verify scientific accuracy and suitability for your application.
+
+## Development status and release history
+
+The public preview is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
 
 ## v24.5 — Mobile rich text editing review
 
@@ -104,7 +161,7 @@ This branch explores a cleaner workspace, whole-object text-color overrides, DIN
 
 ## Source and build
 
-Open `index.html` from a local checkout, keeping the `artwork/` folder beside it. Run `python tools/build.py` to recreate the single-file offline editor. The generated standalone is committed for convenient download.
+Open `index.html` from a local checkout, keeping the `artwork/` folder beside it. Run `python tools/build.py` to recreate the single-file offline editor. The main-branch CI rebuilds and tests the standalone, commits the verified file and refreshes the rolling public-preview download. During publication, the download can briefly lag behind source changes.
 
 ## Licensing and credit
 
@@ -116,4 +173,4 @@ Rights holder: IUF - Leibniz-Institut für umweltmedizinische Forschung GmbH. Se
 
 ## Preview status
 
-v22.1 restores artwork against its audited source blobs and verifies IDs, native geometry and counts. See the repository validation workflow for build and Chromium checks. Not a complete cross-browser, accessibility or scientific validation. Illustrations are schematic, not diagnostic; check accuracy and suitability for your use. Please report issues through GitHub.
+The public artwork inventory was established in v22.1 and remains unchanged in v24.5; the build verifies IDs, native geometry and counts. See the repository validation workflow for build and Chromium checks. Not a complete cross-browser, accessibility or scientific validation. Illustrations are schematic, not diagnostic; check accuracy and suitability for your use. Please report issues through GitHub.
