@@ -2,7 +2,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v24.5 public preview · 30 November 2026**
+**v24.5 · 30 November 2026**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -69,7 +69,7 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 
 ## Development status and release history
 
-The public preview is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
+SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
 
 ## v24.5 — Mobile rich text editing review
 
@@ -155,13 +155,13 @@ The existing Properties panel now has individually collapsible, icon-labeled sec
 
 Incremental review: consistent outline icons, clearer toolbar group labels and descriptive native tooltips with existing shortcuts. Original panel layout, bluish v23 theme and editor functions remain in place. No additional UI/UX work is included in this iteration.
 
-## v23 experimental branch
+## v23 — Workspace and export foundations
 
-This branch explores a cleaner workspace, whole-object text-color overrides, DIN A0–A6 page formats and px/mm/cm/in sizing. Design coordinates use 96 units per inch; physical sizes are rounded to the nearest design pixel. PNG exports support configurable DPI with embedded PNG physical-resolution metadata, up to 40 megapixels / 16,384 pixels per side. SVG remains vector with physical dimensions. This is a development branch, not the public release.
+This development milestone introduced a cleaner workspace, whole-object text-color overrides, DIN A0–A6 page formats and px/mm/cm/in sizing. Design coordinates use 96 units per inch; physical sizes are rounded to the nearest design pixel. PNG exports support configurable DPI with embedded PNG physical-resolution metadata, up to 40 megapixels / 16,384 pixels per side. SVG remains vector with physical dimensions. These features are included in the current release.
 
 ## Source and build
 
-Open `index.html` from a local checkout, keeping the `artwork/` folder beside it. Run `python tools/build.py` to recreate the single-file offline editor. The main-branch CI rebuilds and tests the standalone, commits the verified file and refreshes the rolling public-preview download. During publication, the download can briefly lag behind source changes.
+Open `index.html` from a local checkout, keeping the `artwork/` folder beside it. Run `python tools/build.py` to recreate the single-file offline editor. The main-branch CI rebuilds and tests the standalone, commits the verified file and refreshes the public standalone download. During publication, the download can briefly lag behind source changes.
 
 ## Licensing and credit
 
@@ -171,6 +171,8 @@ Project creator, scientific direction and AI-assisted development: **Jochen Dobn
 
 Rights holder: IUF - Leibniz-Institut für umweltmedizinische Forschung GmbH. See [CITATION.cff](CITATION.cff) for citation information.
 
-## Preview status
+## Feedback and contributions
 
-The public artwork inventory was established in v22.1 and remains unchanged in v24.5; the build verifies IDs, native geometry and counts. See the repository validation workflow for build and Chromium checks. Not a complete cross-browser, accessibility or scientific validation. Illustrations are schematic, not diagnostic; check accuracy and suitability for your use. Please report issues through GitHub.
+SCiFi Studio is actively developed. Feedback, feature requests and contributions are welcome via [GitHub Issues](https://github.com/j-dobner/SCiFi-Studio/issues).
+
+Scientific illustrations are schematic representations and should be checked for accuracy and suitability for their intended use.
