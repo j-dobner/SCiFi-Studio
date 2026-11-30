@@ -303,7 +303,7 @@ No historical artwork collections are included in this preview.
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v24.4 dev</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
+    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v24.5 dev</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
     <div class="top-actions"><span class="statuspill"><i></i> Works offline · no sign-in</span><div class="divider-v"></div><input id="projectName" class="projectname" value="Untitled figure" title="Project name" aria-label="Project name" /></div>
     <div class="top-right"><button class="btn icononly optional" id="undoBtn" title="Undo (Ctrl+Z)"></button><button class="btn icononly optional" id="redoBtn" title="Redo (Ctrl+Y)"></button><div class="divider-v optional"></div><button class="btn optional" id="templatesBtn"></button><button class="btn" id="newProjectBtn" title="New figure"></button><button class="btn" id="galleryBtn" title="Saved projects gallery"></button><button class="btn" id="saveBtn"></button><button class="btn primary" id="exportBtn"></button></div>
   </header>
@@ -1650,9 +1650,9 @@ window.addEventListener('keyup',refreshResizeOnModifierChange);
 
 function closeTextEditor(save=true){
  if(!textEditor)return;
- const {panel,field,id,draft,sync}=textEditor;sync();
- textEditor=null;panel.remove();
- if(save){const target=objects.find(o=>o.id===id);if(target?.type==='text'){const update={text:field.value,richRuns:draft.richRuns,textAlign:draft.textAlign,textValign:draft.textValign,textLineHeight:draft.textLineHeight};if(Object.keys(update).some(k=>JSON.stringify(target[k])!==JSON.stringify(update[k])))transact(()=>{Object.assign(target,update);scifiUpdateTextGeometry(target)})}}
+ const {panel,field,id,draft,sync,backdrop,layout}=textEditor;sync();
+ textEditor=null;panel.remove();backdrop?.remove();layout?.();
+ if(save){const target=objects.find(o=>o.id===id);if(target?.type==='text'){const update={text:field.value,richRuns:draft.richRuns,textAlign:draft.textAlign,textValign:draft.textValign,textLineHeight:draft.textLineHeight};for(const k of ['textBoxMode','textBoxPadding','textBoxBgEnabled','textBoxBgColor','textBoxBorderEnabled','textBoxBorderColor','textBoxBorderWidth','textBoxRadius','textWrap','textScaleX','w','h'])if(Object.hasOwn(draft,k))update[k]=draft[k];if(Object.keys(update).some(k=>JSON.stringify(target[k])!==JSON.stringify(update[k])))transact(()=>{Object.assign(target,update);scifiUpdateTextGeometry(target)})}}
 }
 function openTextEditor(id){
  const o=objects.find(x=>x.id===id);if(o?.type!=='text')return;
@@ -1660,6 +1660,7 @@ function openTextEditor(id){
  const panel=document.createElement('div');panel.className='inline-text-editor';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Rich text editor');
  panel.style.cssText='width:min(680px,94vw);max-width:94vw;left:50%;top:12%;transform:translateX(-50%);max-height:80vh;overflow:auto';
  panel.innerHTML='<div style="font-weight:750;margin:4px 0 8px">Rich text · select characters to format</div><div class="rich-tools" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><select data-font aria-label="Font family">'+fontFamilies.map(([v,n])=>'<option value="'+svgEsc(v)+'">'+svgEsc(n)+'</option>').join('')+'</select><label>Size <input data-size type="number" min="6" max="160" style="width:60px"></label><label>Color <input data-color type="color"></label><button data-style="fontWeight" class="btn small"><b>B</b></button><button data-style="italic" class="btn small"><i>I</i></button><button data-style="underline" class="btn small"><u>U</u></button><button data-style="strike" class="btn small">S̶</button><button data-style="super" class="btn small">X²</button><button data-style="sub" class="btn small">X₂</button><label>Highlight <input data-highlight type="color" value="#fff2a8"></label><label>Spacing <input data-tracking type="number" min="-2" max="15" step=".2" value="0" style="width:55px"></label><button data-clear class="btn small">Clear formatting</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><label>Alignment <select data-align><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Vertical <select data-valign><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></label><label>Line spacing <input data-leading type="number" min="1" max="2.4" step=".1" style="width:60px"></label></div><textarea aria-label="Edit text and select a range" rows="5" maxlength="1500"></textarea><div style="font-size:11px;color:#62788b;margin:8px 0">Live vector preview</div><div data-preview style="border:1px solid #dce5ef;overflow:auto;min-height:60px;max-height:200px;background:white"></div><div class="inline-editor-actions"><small>Shift+Enter saves · Esc cancels</small><button class="btn small" data-txt-cancel>Cancel</button><button class="btn small primary" data-txt-save>Save</button></div>';
+ const mobile=uiMobileActive,backdrop=mobile?document.createElement('div'):null;if(backdrop){backdrop.className='ui-mobile-text-backdrop';document.body.append(backdrop);panel.classList.add('ui-mobile-text-dialog');panel.setAttribute('aria-modal','true')}
  document.body.append(panel);const field=panel.querySelector('textarea'),q=s=>panel.querySelector(s),draft=structuredClone(o);field.value=o.text||'';let previous=field.value,styles=richChars(o),range=[0,field.value.length];
  const sync=()=>{const t=field.value; if(t!==previous){let a=0,b=0;while(a<t.length&&a<previous.length&&t[a]===previous[a])a++;while(b<t.length-a&&b<previous.length-a&&t[t.length-1-b]===previous[previous.length-1-b])b++;const inherited=styles[Math.max(0,a-1)]||{};styles.splice(a,previous.length-a-b,...Array.from({length:t.length-a-b},()=>({...inherited})));previous=t}draft.text=t;draft.richRuns=richCompress(styles)};
  const preview=()=>{sync();scifiUpdateTextGeometry(draft);q('[data-preview]').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.max(60,draft.w+8)+'" height="'+Math.max(40,draft.h+8)+'" viewBox="-4 -4 '+Math.max(60,draft.w+8)+' '+Math.max(40,draft.h+8)+'">'+richMarkup(draft)+'</svg>'};
@@ -1671,9 +1672,17 @@ function openTextEditor(id){
  panel.querySelectorAll('[data-style]').forEach(btn=>{btn.onmousedown=e=>e.preventDefault();btn.onclick=()=>{const k=btn.dataset.style,st=richStyle(o,styles[range[0]]);apply(k==='super'||k==='sub'?{script:st.script===k?'normal':k}:k==='fontWeight'?{fontWeight:st.fontWeight>=700?400:700}:{[k]:!st[k]})}});
  q('[data-clear]').onclick=()=>apply({},true);
  for(const [sel,key] of [['align','textAlign'],['valign','textValign'],['leading','textLineHeight']])q('[data-'+sel+']').onchange=e=>{draft[key]=sel==='leading'?Math.max(1,Math.min(2.4,+e.target.value||1.28)):e.target.value;preview()};
- textEditor={panel,field,id,draft,sync};q('[data-txt-save]').onclick=()=>closeTextEditor(true);q('[data-txt-cancel]').onclick=()=>closeTextEditor(false);
+ const box=document.createElement('details');box.className='rich-box-settings';box.open=!!draft.textBoxBgEnabled||!!draft.textBoxBorderEnabled;box.innerHTML='<summary>Text box · background & border</summary><div class="rich-box-grid"><label>Layout <select data-box-mode><option value="auto">Auto-size label</option><option value="fixed">Fixed text box</option></select></label><label><input type="checkbox" data-box-bg> Background <input type="color" data-box-color aria-label="Background color"></label><label><input type="checkbox" data-box-border> Border <input type="color" data-box-border-color aria-label="Border color"></label><label>Padding <input type="number" data-box-padding min="0" max="80" step="1"></label><label>Radius <input type="number" data-box-radius min="0" max="32" step="1"></label><label>Border width <input type="number" data-box-width min="0.5" max="24" step="0.5"></label></div>';field.after(box);
+ const initFixed=()=>{if(draft.textBoxMode==='fixed')return;draft.textBoxMode='fixed';draft.textBoxPadding=draft.textBoxPadding??10;draft.textWrap=draft.textWrap!==false;draft.textScaleX=1;draft.textAlign=draft.textAlign||'left';draft.textValign=draft.textValign||'top';draft.w=Math.max(170,draft.w||170);draft.h=Math.max(65,draft.h||65)};
+ const boxRefresh=()=>{q('[data-box-mode]').value=draft.textBoxMode==='fixed'?'fixed':'auto';q('[data-box-bg]').checked=draft.textBoxMode==='fixed'&&!!draft.textBoxBgEnabled;q('[data-box-border]').checked=draft.textBoxMode==='fixed'&&!!draft.textBoxBorderEnabled;q('[data-box-color]').value=draft.textBoxBgColor||'#F3F6FB';q('[data-box-border-color]').value=draft.textBoxBorderColor||'#9CB2CA';q('[data-box-padding]').value=draft.textBoxPadding??10;q('[data-box-radius]').value=draft.textBoxRadius??0;q('[data-box-width]').value=draft.textBoxBorderWidth??1;q('[data-valign]').disabled=draft.textBoxMode!=='fixed'};
+ q('[data-box-mode]').onchange=e=>{if(e.target.value==='fixed')initFixed();else draft.textBoxMode='auto';boxRefresh();preview()};
+ for(const [sel,key] of [['bg','textBoxBgEnabled'],['border','textBoxBorderEnabled']])q('[data-box-'+sel+']').onchange=e=>{if(e.target.checked)initFixed();draft[key]=e.target.checked;if(key==='textBoxBgEnabled'&&!draft.textBoxBgColor)draft.textBoxBgColor='#F3F6FB';if(key==='textBoxBorderEnabled'&&!draft.textBoxBorderColor)draft.textBoxBorderColor='#9CB2CA';boxRefresh();preview()};
+ for(const [sel,key,flag] of [['color','textBoxBgColor','textBoxBgEnabled'],['border-color','textBoxBorderColor','textBoxBorderEnabled']])q('[data-box-'+sel+']').onchange=e=>{initFixed();draft[key]=e.target.value;draft[flag]=true;boxRefresh();preview()};
+ for(const [sel,key,min,max] of [['padding','textBoxPadding',0,80],['radius','textBoxRadius',0,32],['width','textBoxBorderWidth',.5,24]])q('[data-box-'+sel+']').onchange=e=>{initFixed();draft[key]=Math.max(min,Math.min(max,Number(e.target.value)||min));boxRefresh();preview()};boxRefresh();
+ let cleanup=null;if(mobile){const vv=window.visualViewport;const position=()=>{panel.style.top=(Math.max(0,vv?.offsetTop||0)+6)+'px';panel.style.maxHeight=Math.max(100,(vv?.height||innerHeight)-12)+'px';panel.style.left=(Math.max(0,vv?.offsetLeft||0)+(vv?.width||innerWidth)/2)+'px'};position();vv?.addEventListener('resize',position);vv?.addEventListener('scroll',position);window.addEventListener('resize',position);cleanup=()=>{vv?.removeEventListener('resize',position);vv?.removeEventListener('scroll',position);window.removeEventListener('resize',position)}}
+ textEditor={panel,field,id,draft,sync,backdrop,layout:cleanup};q('[data-txt-save]').onclick=()=>closeTextEditor(true);q('[data-txt-cancel]').onclick=()=>closeTextEditor(false);
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'&&e.shiftKey){e.preventDefault();e.stopPropagation();closeTextEditor(e.key!=='Escape')}});
- field.focus();field.select();capture();preview();
+ if(!mobile){field.focus();field.select()}else field.setSelectionRange(0,field.value.length);capture();preview();
 }
 function openShapeLabelEditor(id){const o=objects.find(v=>v.id===id);if(!o||!['shape','rect'].includes(o.type))return;
  selectOnly(id);render();modal(`<h2>Text inside shape</h2><p>Optional label stays centered and adapts to the shape dimensions.</p><div class="field"><label for="shapeTextPopup">Label</label><textarea id="shapeTextPopup" rows="4" maxlength="180" style="width:100%">${svgEsc(o.shapeLabel||'')}</textarea></div><button class="btn primary" id="saveShapeLabel">Save label</button>`);
@@ -1690,8 +1699,8 @@ function openQcCardEditor(id){
  transact(()=>{o.label=label;o.detail=detail;o.status=qcStates[status]?status:'not-assessed'});closeModal();showToast('QC checkpoint updated')};
  $('#qcQuickLabel').focus();
 }
-document.addEventListener('pointerdown',e=>{if(textEditor&&!textEditor.panel.contains(e.target)&&!e.target.closest?.('#uiColorPopup'))closeTextEditor(true)},true);
-window.addEventListener('resize',()=>closeTextEditor(true));
+document.addEventListener('pointerdown',e=>{if(textEditor&&!uiMobileActive&&!textEditor.panel.contains(e.target)&&!e.target.closest?.('#uiColorPopup'))closeTextEditor(true)},true);
+window.addEventListener('resize',()=>{if(!uiMobileActive)closeTextEditor(true)});
 stage.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/plain')||e.dataTransfer.types.includes('application/x-scifi-assets')||e.dataTransfer.types.includes('application/x-scifi-template')||e.dataTransfer.types.includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy';if(e.dataTransfer.types.includes('application/x-scifi-template'))$('#canvasShell').classList.add('template-drop-target')}});
 stage.addEventListener('dragleave',e=>{if(!stage.contains(e.relatedTarget))$('#canvasShell').classList.remove('template-drop-target')});
 stage.addEventListener('drop',e=>{e.preventDefault();$('#canvasShell').classList.remove('template-drop-target');
@@ -4811,7 +4820,7 @@ function uiMobileSetPanel(name){
 }
 uiMobileBackdrop.onclick=()=>uiMobileSetPanel('');
 let uiMobileMulti=false,uiMobileToggleContact=null,uiMobilePenInfo='',uiMobilePenDebug=false,uiMobileBarrelTime=-Infinity;
-let uiMobileInputMode='hybrid',uiMobileBarrelEnabled=true,uiMobileContact=null,uiMobileNavigation=false,uiMobileLastInput='',uiMobileLastDirect=-Infinity;
+let uiMobileInputMode='hybrid',uiMobileBarrelEnabled=true,uiMobileContact=null,uiMobileNavigation=false,uiMobileLastInput='',uiMobileLastDirect=-Infinity,uiMobileNavTextTap=null;
 const uiMobileSelectBtn=uiMobileButton(uiMobileQuick,'uiMobileSelect','Select',()=>{uiMobileSetMulti(false);uiMobileSetPan(false);uiMobileSetPanel('');setTool('select')});
 const uiMobileMultiBtn=uiMobileButton(uiMobileQuick,'uiMobileMulti','Multi',()=>{if(pointer||uiMobileEditPointer!==null||uiMobilePinch)return;uiMobileSetPan(false);uiMobileSetPanel('');setTool('select');uiMobileSetMulti(!uiMobileMulti)});uiMobileMultiBtn.title='Tap objects to add or remove them from selection';uiMobileMultiBtn.setAttribute('aria-label','Multi-select');
 function uiMobileSetMulti(on){uiMobileMulti=!!on;uiMobileLastTap=null;uiMobileRefreshStatus()}
@@ -4917,7 +4926,7 @@ function uiMobileResetContact(cancel=false){
  if(id!==null)uiMobileRelease(id);
 }
 function uiMobileStopNavigation(){
- const ids=[...uiMobileFingers.keys()];uiMobileFingers.clear();uiMobileGesture=null;uiMobilePinch=false;uiMobileNavigation=false;
+ uiMobileNavTextTap=null;const ids=[...uiMobileFingers.keys()];uiMobileFingers.clear();uiMobileGesture=null;uiMobilePinch=false;uiMobileNavigation=false;
  for(const id of ids)uiMobileRelease(id)
 }
 function uiMobileSetInputMode(mode){
@@ -4925,7 +4934,9 @@ function uiMobileSetInputMode(mode){
  uiMobileResetContact(true);uiMobileStopNavigation();uiMobileLastTap=null;uiMobileLastInput='';uiMobileInputMode=mode;uiMobileRefreshStatus()
 }
 function uiMobileBeginNavigation(e){
- uiMobileConsume(e);uiMobileLastTap=null;uiMobileNavigation=true;uiMobileFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ uiMobileConsume(e);const first=!uiMobileNavigation&&uiMobileFingers.size<=1;const id=first&&e.pointerType==='touch'&&uiMobileInputMode==='stylus'&&!uiMobilePan&&!uiMobileMulti&&activeTool==='select'?uiMobileObjectAt(e):null;
+ uiMobileNavTextTap=id&&objects.find(o=>o.id===id)?.type==='text'?{id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false}:null;
+ if(!uiMobileNavTextTap)uiMobileLastTap=null;uiMobileNavigation=true;uiMobileFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(uiMobileFingers.size>=2)uiMobilePinch=true;
  for(const id of uiMobileFingers.keys())uiMobileCapture(id);
  uiMobileRebase();uiMobileRefreshStatus()
@@ -4952,11 +4963,11 @@ canvasShell.addEventListener('pointerdown',e=>{
  if(uiMobileEditPointer!==null){uiMobileConsume(e);return}
  uiMobileEditPointer=e.pointerId;uiMobileBeforeTouch=uiMobileCaptureBefore();
  const isSelect=activeTool==='select',id=isSelect?uiMobileObjectAt(e):null,handle=!!e.target.closest?.('[data-handle],[data-arrow-endpoint],[data-path-node],[data-path-handle]');
- uiMobileContact={id:e.pointerId,type,x:e.clientX,y:e.clientY,object:id,handle,select:isSelect,moved:false,native:false};
+ uiMobileContact={id:e.pointerId,type,x:e.clientX,y:e.clientY,object:id,handle,select:isSelect,moved:false,native:false,newText:null};
  if(isSelect&&(uiMobileMulti||uiMobileBarrel(e))){uiMobileStartToggle(e);return}
  uiMobileConsume(e);
  if(e.button===0&&stage.contains(e.target)){
-  uiMobileContact.native=true;handleDown(e)
+  uiMobileContact.native=true;const wasText=activeTool==='text',count=objects.length;handleDown(e);if(wasText&&objects.length>count&&selectedObj()?.type==='text')uiMobileContact.newText=selectedObj().id
  }else if(!id&&isSelect){selectOnly(null);render()}
  uiMobileCapture(e.pointerId)
 },true);
@@ -4965,6 +4976,7 @@ canvasShell.addEventListener('pointermove',e=>{
  if(e.pointerType==='pen')uiMobileReportPen(e);
  if(uiMobileNavigation){
   uiMobileConsume(e);if(!uiMobileFingers.has(e.pointerId)||!uiMobileGesture)return;
+  if(uiMobileNavTextTap){if(Math.hypot(e.clientX-uiMobileNavTextTap.x,e.clientY-uiMobileNavTextTap.y)<=12)return;uiMobileNavTextTap=null;uiMobileLastTap=null}
   uiMobileFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=uiMobileCentroid(),g=uiMobileGesture;
   if(g.d>0&&c.d>0)setZoom(g.zoom*c.d/g.d);
   const m=stage.getScreenCTM();if(m){const p=new DOMPoint(g.anchor.x,g.anchor.y).matrixTransform(m);canvasShell.scrollLeft+=p.x-c.x;canvasShell.scrollTop+=p.y-c.y}return
@@ -4981,7 +4993,7 @@ function uiMobileEnd(e){
  uiMobileLastDirect=performance.now();uiMobileReportPen(e);
  if(uiMobileNavigation){
   uiMobileConsume(e);if(!uiMobileFingers.delete(e.pointerId))return;uiMobileRelease(e.pointerId);uiMobileRebase();
-  if(!uiMobileFingers.size){uiMobileStopNavigation();uiMobileRefreshStatus()}return
+  if(!uiMobileFingers.size){const tap=uiMobileNavTextTap;uiMobileStopNavigation();uiMobileRefreshStatus();if(tap&&e.type==='pointerup'&&tap.pointerId===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=12)uiMobileTap(tap.id,e)}return
  }
  uiMobileFingers.delete(e.pointerId);
  const c=uiMobileContact;
@@ -4992,6 +5004,7 @@ function uiMobileEnd(e){
  uiMobileContact=null;uiMobileEditPointer=null;
  const moved=c.moved||Math.hypot(e.clientX-c.x,e.clientY-c.y)>(c.type==='touch'?12:5);
  if(uiMobileToggleContact){uiMobileToggleContact.moved||=moved;uiMobileFinishToggle(e)}
+ else if(c.newText){uiMobileLastTap=null;pointer=null;openTextEditor(c.newText)}
  else if(c.select&&!moved&&!c.handle&&c.object){
   pointer=null;scifiNext.guide=[];lastTextClick=null;
   if(!selectedIds.has(c.object))selectOnly(c.object);
@@ -5052,13 +5065,14 @@ uiMobileFloatHead(uiMobileSelection,'',false);
 const uiMobileCount=document.createElement('span');uiMobileCount.style.cssText='font-size:11px;color:#45677b;font-weight:700';uiMobileSelection.append(uiMobileCount);
 uiMobileButton(uiMobileSelection,'uiMobileSelDuplicate','Duplicate',()=>duplicate());
 uiMobileButton(uiMobileSelection,'uiMobileSelDelete','Delete',()=>deleteSelected());
-uiMobileButton(uiMobileSelection,'uiMobileSelEdit','Edit',()=>uiMobileSetPanel('properties'));
+uiMobileButton(uiMobileSelection,'uiMobileSelEdit','Edit',()=>{const o=selectedObj();if(o?.type==='text')openTextEditor(o.id);else uiMobileSetPanel('properties')});
 uiMobileButton(uiMobileSelection,'uiMobileSelClear','×',()=>{selectOnly(null);render()}).setAttribute('aria-label','Clear selection');
 const uiMobilePenTest=uiMobileButton($('.toolbar'), 'uiMobilePenTest','S Pen test',()=>{uiMobilePenDebug=!uiMobilePenDebug;uiMobilePenInfo=uiMobilePenDebug?'S Pen test · hover or press side button on canvas':'';uiMobileSetPanel('');uiMobileRefreshStatus();showToast(uiMobilePenDebug?'S Pen event test on · see status strip':'S Pen event test off')});uiMobilePenTest.style.display='none';
 const uiMobileInputSettings=document.createElement('div');uiMobileInputSettings.id='uiMobileInputSettings';uiMobileInputSettings.style.cssText='display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #c9dbe5;border-radius:8px';uiMobileInputSettings.innerHTML='<label for="uiMobileInputMode">Canvas input</label><select id="uiMobileInputMode"><option value="hybrid">Hybrid (finger + pen)</option><option value="stylus">Stylus priority (finger pans)</option><option value="finger">Finger mode (no pen shortcut)</option></select><label><input id="uiMobileBarrelEnabled" type="checkbox" checked> S Pen button: multi-select</label>';$('.toolbar').append(uiMobileInputSettings);$('#uiMobileInputMode').onchange=e=>uiMobileSetInputMode(e.target.value);$('#uiMobileBarrelEnabled').onchange=e=>{uiMobileBarrelEnabled=e.target.checked;uiMobileLastTap=null};
+const uiMobileTextCss=document.createElement('style');uiMobileTextCss.textContent='.rich-box-settings{margin:8px 0;padding:8px;border:1px solid #d5e1eb;border-radius:8px}.rich-box-settings summary{font-weight:700;cursor:pointer}.rich-box-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.rich-box-grid label{display:flex;align-items:center;gap:4px;font-size:12px}.rich-box-grid input[type=number]{width:65px}.ui-mobile-text-backdrop{position:fixed;inset:0;background:#142b4b55;z-index:190;touch-action:manipulation}.inline-text-editor.ui-mobile-text-dialog{z-index:191;overscroll-behavior:contain;touch-action:auto;min-width:0!important}.ui-mobile-text-dialog textarea{border:1px solid #b4c6d9!important;min-height:84px;font-size:16px;touch-action:auto;user-select:text}.ui-mobile-text-dialog .btn,.ui-mobile-text-dialog select,.ui-mobile-text-dialog input:not([type=checkbox]){min-height:40px}.ui-mobile-text-dialog input,.ui-mobile-text-dialog select{font-size:16px}.ui-mobile-text-dialog .inline-editor-actions{position:sticky;bottom:0;background:#fff;padding:6px;z-index:1}.ui-mobile-text-dialog .inline-editor-actions small{display:none}';document.head.append(uiMobileTextCss);
 const uiMobileExtraCss=document.createElement('style');uiMobileExtraCss.textContent='body.ui-mobile-device #uiMobilePenTest{display:inline-flex!important}body.ui-mobile-device #uiMobileInputSettings{display:flex!important}.app.ui-mobile .ui-mobile-quick{justify-content:flex-start}.app.ui-mobile .ui-mobile-quick .btn{min-width:40px;padding:4px 6px}.app.ui-mobile .ui-mobile-status{min-height:18px}';document.head.append(uiMobileExtraCss);
 function uiMobileFloatRefresh(){
- const on=uiMobileActive&&!uiMobilePanel&&!uiMobilePan&&!uiMobileNavigation&&activeTool==='select'&&selectedIds.size>0;
+ const on=uiMobileActive&&!textEditor&&!uiMobilePanel&&!uiMobilePan&&!uiMobileNavigation&&activeTool==='select'&&selectedIds.size>0;
  uiMobileSelection.classList.toggle('hidden',!on);uiMobileCount.textContent=selectedIds.size===1?'1 selected':selectedIds.size+' selected';
  if(!uiMobileActive)return;
  for(const el of [penPanel,branchPanel,uiMobileSelection]){

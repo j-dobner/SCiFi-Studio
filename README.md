@@ -14,6 +14,10 @@ v22.1 public preview · 27 November 2026
 
 The preview contains vector drawing and layout tools, editable paths and shapes, text and arrows, an icon editor, synthetic plot tools, local project import/export and 471 editable scientific illustrations: 329 molecular biology, 13 human organoids, 36 expanded cell atlas, 19 early progenitors, 17 original lineage illustrations, 34 embryogenesis illustrations and all 23 Carnegie stages. Molecular variants are grouped into families by default; enable **Show individual variants** for the complete count. Other unresolved private artwork, including laboratory essentials, branded instruments and legacy drawings, is excluded.
 
+## v24.5 — Mobile rich text editing review
+
+Mobile rich text dialogs remain open during virtual-keyboard and viewport resizing and use explicit Save/Cancel. New text opens its editor after the insertion contact ends; the floating Edit action opens selected text directly. Text double-tap is also supported in Stylus priority mode without allowing finger dragging to edit objects. Native fixed-text-box background, border, padding, radius and layout settings are available in the rich editor with live preview and a single undoable commit. Existing desktop dismissal behavior is retained. Physical Android keyboard and stylus behavior require device verification.
+
 ## v24.4 — Mobile input ownership and double-tap review
 
 Direct touch and pen contacts now have independent input ownership on the stable canvas shell, with cancellation and lost-capture cleanup. A pen contact takes priority over an unfinished finger gesture; fingers do not interrupt active pen editing. Object double-tap is recognized from screen-space motion and same-input tap pairs, independently of native drag movement and SVG redraws. Tools offers Hybrid (default), Stylus priority (finger navigation, pen editing), and Finger mode (pen shortcut off), plus a switch for the experimental barrel-button multi-select shortcut. No document-schema change. Real S Pen/Android behavior still requires device testing.

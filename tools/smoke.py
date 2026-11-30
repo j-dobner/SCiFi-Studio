@@ -832,6 +832,39 @@ with sync_playwright() as p:
             const ok=selectedIds.has(mobileA)&&selectedIds.size===1&&uiMobileEditPointer===null;
             uiMobileSetInputMode('hybrid');return ok;
         }""")
+        # v24.5: mobile rich editor survives viewport/keyboard resize, and box styling is native.
+        page.evaluate("""() => {
+            const o=txt('Touch editing',300,250,32);objects.push(o);window.mobileText=o.id;selectOnly(o.id);render();openTextEditor(o.id)
+        }""")
+        assert page.locator(".inline-text-editor textarea").is_visible()
+        page.locator(".inline-text-editor textarea").tap()
+        page.evaluate("window.dispatchEvent(new Event('resize'))")
+        assert page.locator(".inline-text-editor textarea").is_visible()
+        page.locator(".inline-text-editor textarea").fill("Updated text")
+        page.locator(".rich-box-settings summary").tap()
+        page.locator("[data-box-bg]").check()
+        page.locator("[data-box-color]").fill("#cceeff")
+        page.locator("[data-box-border]").check()
+        page.locator("[data-txt-save]").tap()
+        assert page.evaluate("""() => {
+            const o=objects.find(o=>o.id===mobileText);
+            return !textEditor && o.text==='Updated text' && o.textBoxMode==='fixed' && o.textBoxBgEnabled && o.textBoxBgColor.toLowerCase()==='#cceeff' && o.textBoxBorderEnabled
+        }""")
+        page.evaluate("selectOnly(null);render();uiMobileSetInputMode('hybrid')")
+        xy=page.evaluate("""() => {
+            const r=stage.querySelector('[data-id="'+mobileText+'"]').getBoundingClientRect();
+            return [r.left+r.width/2,r.top+r.height/2]
+        }""")
+        page.touchscreen.tap(*xy)
+        page.touchscreen.tap(*xy)
+        assert page.locator(".inline-text-editor textarea").is_visible()
+        page.locator("[data-txt-cancel]").tap()
+        page.evaluate("selectOnly(null);render();uiMobileSetInputMode('stylus')")
+        page.touchscreen.tap(*xy)
+        page.touchscreen.tap(*xy)
+        assert page.locator(".inline-text-editor textarea").is_visible()
+        page.locator("[data-txt-cancel]").tap()
+        page.evaluate("uiMobileSetInputMode('hybrid')")
         page.evaluate("restoreSnapshot(mobileOriginal);selectOnly(null);render()")
         assert page.evaluate("JSON.stringify(currentProjectData())")==before
         page.locator("#uiMobileFit").tap()
