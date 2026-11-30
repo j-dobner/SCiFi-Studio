@@ -2,11 +2,11 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v24.5 · 30 November 2026**
+**v25.9 · 30 November 2026**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
-SCiFi Studio (Stem Cell integrated Figure illustrator) is an offline-first, browser-based workspace for creating editable scientific illustrations, graphical abstracts, experimental workflows and publication figures. It uses the same native editing engine and project format on desktop, tablet and phone.
+SCiFi Studio (Stem Cell integrated Figure illustrator) is an offline-first, browser-based workspace for creating native editable scientific illustrations, cartoon-style biological diagrams, graphical abstracts, experimental workflows and publication figures. It uses the same native editing engine and project format on desktop, tablet and phone.
 
 ## Quick start
 
@@ -20,29 +20,33 @@ All core editing runs locally. No account is needed to edit. Browser-local recov
 
 ## Desktop workflow
 
+The toolbar is organized by task: **Select**, **Draw**, **Create**, **Arrange**, **Style**, and **Page / View**. Select remains accessible; click a category to expand its tools. A movable contextual toolbar provides relevant editing, grouping, duplication and transformation actions.
+
 | Task | How to use SCiFi |
 | --- | --- |
 | Insert illustrations | Search the left library by name or category. Choose a family/variant and insert it or drag it onto the canvas. Enable **Show individual variants** for the complete library. |
-| Select and transform | Click an object, drag to move it, or use its resize/rotation handles. Ctrl/Cmd-click toggles selection; drag on empty canvas for rectangular selection. The Properties panel provides numeric position and size, alignment and distribution. |
-| Edit native artwork | Double-click a native illustration to enter its editor, or select a group and edit its components. Use Layers to inspect, reorder, lock or hide elements. Group/ungroup, duplicate and delete selected objects. |
-| Draw | Choose geometric shapes, arrows, connectors, branching connectors or the pen tools. For Bézier paths, click for a corner and drag for curve handles; use Finish open or Close + fill. Edit native path nodes and combine compatible shapes. |
+| Select and transform | Click an object, drag to move it, or use its resize/rotation handles. Ctrl/Cmd-click toggles selection; drag on empty canvas for rectangular selection. Right-click Select or open its selection-mode dropdown to choose lasso Replace, Add or Subtract. The Properties panel provides numeric position and size, alignment and distribution. |
+| Edit native artwork | Double-click a native illustration to enter its editor, or select a group and edit its components. Use Layers or **Hierarchy…** to navigate nested components, reorder, lock or hide elements. Group and icon editing use explicit Save/Cancel; Escape discards the active uncommitted editing session. Group/ungroup, duplicate and delete selected objects. |
+| Draw | Choose geometric shapes, arrows, connectors, branching connectors or the pen tools. For Bézier paths, click for a corner and drag for curve handles; use Finish open or Close + fill. Use Freehand for editable, smoothed paths. Double-click a path for its node controls; add nodes without changing the existing curve, or delete and convert nodes. Combine compatible shapes. |
 | Add text | Choose Text, click the canvas, then double-click the label to open rich text. Select characters to format. Use **Text box · background & border** for background, border, padding and corner radius. Fixed boxes resize independently of the text. |
 | Build diagrams | Use the biological structure generator, molecular structure tools, connectors and reusable custom icons. The built-in plot builder creates illustrative/synthetic plots, not an analysis of imported experimental data. |
 | Layout | Set page dimensions in px, mm, cm or in; use rulers, guides, smart snapping, alignment and distribution. Create additional pages with the page dock. Panel layout provides nonprinting frames and optional editable panel labels. |
-| Harmonize formatting | Use Format painter, Figure colors, Typography and Line widths to preview and apply compatible native formatting changes. Locked/hidden or imported artwork may be excluded. |
+| Harmonize formatting | Use Format painter, Figure colors, Typography and Line widths to preview and apply compatible native formatting changes. Locked/hidden or imported artwork may be excluded. **Style → Edit gradient…** provides draggable linear endpoints, radial centers/radii and color stops, stop opacity, presets and explicit Apply/Cancel. |
 | Customize workspace | Collapse or resize panels, use Focus canvas, and open Preferences to configure common workspace settings. |
+
+**Clipping and image imports:** Select artwork and a frontmost closed native shape, then choose **Arrange → Clipping mask…** to hide overflowing content non-destructively. Edit or release the mask later. Prepared raster images (PNG, JPEG, WebP and supported single-image TIFF) can be imported and cropped without altering the source. The 5 MB input limit keeps the editor lightweight. SCiFi is an illustration editor, not a raw microscopy or quantitative image-analysis package.
 
 ## Phone and tablet workflow
 
 The adaptive workspace activates automatically on narrow screens and suitable coarse-pointer devices. Larger devices can retain the desktop layout.
 
-- **Library / Edit / Layers / Pages / Tools** open the corresponding workspace panels; tap Done to return to the canvas.
+- **Library / Edit / Layers / Pages / Tools** open the corresponding workspace panels; tap Done to return to the canvas. Tools uses the same categories as desktop; sections are independently collapsible and initially expanded.
 - **Select**: tap an object to select; drag to move; double-tap to edit. For text, the floating Edit action opens the rich text editor directly.
-- **Multi**: tap individual objects to add or remove them; return to Select to move the selection together. The floating selection menu offers duplication, deletion, editing and deselection.
+- **Multi**: tap individual objects to add or remove them; return to Select to move the selection together. The Select dropdown also offers lasso modes. The floating selection menu offers editing, grouping, duplication, deletion, alignment and other contextual actions.
 - **Pinch** with two fingers to zoom and pan while editing. Pan mode also allows single-finger navigation. Fit restores the page view.
 - Drawing tools use compact floating controls; drag their grip to reposition them and expand Options for additional settings.
-- Under **Tools → Canvas input**, choose Hybrid (default), Stylus priority (finger navigation, pen editing; finger double-tap can still open text), or Finger mode (no special pen-button shortcut).
-- The S Pen side-button multi-select shortcut is experimental and can be disabled. Tools → S Pen test displays received browser pointer events. Samsung/Android and other devices may intercept the physical button.
+- Under **Tools → Page / View → Canvas input**, choose Hybrid (default), Stylus priority (finger navigation, pen editing; finger double-tap can still open text), or Finger mode (no special pen-button shortcut).
+- The S Pen side-button multi-select shortcut is experimental and can be disabled. Tools → Page / View → S Pen test displays received browser pointer events. Samsung/Android and other devices may intercept the physical button.
 - Newly inserted mobile text opens the rich editor. Save or Cancel explicitly; keyboard resizing should not dismiss the editor.
 
 Desktop and mobile share editable project files. Phone/tablet workflows have automated Chromium touch tests and initial Samsung testing, but not comprehensive testing on all devices or advanced dialogs.
@@ -70,6 +74,26 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 ## Development status and release history
 
 SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
+
+## v25.9 — Native illustration and editing milestone
+
+This release consolidates the v25 series of desktop and mobile editing improvements. The built-in cleared artwork inventory remains unchanged (471 native icons).
+
+| Increment | Changes |
+| --- | --- |
+| 25.1–25.2 | Prepared raster import, reversible cropping and offline TIFF decoding (supported single-image TIFF variants; 16-bit input requires confirmation of 8-bit display conversion). |
+| 25.3–25.3.1 | Centre-based lasso selection, integrated into Select, with Replace/Add/Subtract and protected group handling. |
+| 25.4 | Movable contextual editing toolbar on desktop and mobile. |
+| 25.5 | Native Bézier node editor, exact curve subdivision, corner/smooth conversion and zoom-independent handles. |
+| 25.5.1 | Workflow-based toolbar categories, shared desktop/mobile controls. |
+| 25.6 | Freehand paths with adjustable smoothing, optional closure/fill, and transactional group/icon editing with Save/Cancel and Escape. |
+| 25.7 | Non-destructive native clipping groups, editable mask and content, release/restore. |
+| 25.8 | Multilevel hierarchy navigator and nested grouping/ungrouping, protected subgroup operations and edit-session breadcrumbs. |
+| 25.9 | Interactive native linear and elliptical radial gradients, up to 12 editable color stops, individual opacity, precise geometry, presets and transactional Apply/Cancel. |
+
+Existing flat-color illustrations remain the default. New clipping containers and extended gradient geometry require v25.9 or a compatible later version for faithful rendering. Freehand smoothing is chosen before drawing; stroke width is constant. Gradient editing operates on one closed native shape at a time. Lasso selects by object centre, not exact contour intersection. The hierarchy navigator is a drill-down dialog rather than a persistent tree. The local development build passed nine Chromium desktop/mobile-emulation regression suites; physical S Pen and comprehensive cross-browser validation remain pending.
+
+Next development phase: improve the existing Biological Studio generators, their parametric controls, distribution algorithms, scientific proportions and illustration styles. No microscopy-processing expansion is planned.
 
 ## v24.5 — Mobile rich text editing review
 

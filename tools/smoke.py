@@ -2,6 +2,18 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
+
+def click_tool(page, control):
+    """Expose the native control in its workflow category, then click it."""
+    target = page.locator("#" + control)
+    section = target.evaluate("(el) => el.closest('[data-tools-category]')?.dataset.toolsCategory || ''")
+    if section and section != "select" and not target.is_visible():
+        tab = page.locator("#uiToolsTab-" + section)
+        assert tab.get_attribute("aria-expanded") == "false"
+        tab.click()
+        assert tab.get_attribute("aria-expanded") == "true"
+    target.click()
+
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     for name in ("index.html", "SCiFi-Studio.html"):
@@ -59,22 +71,27 @@ with sync_playwright() as p:
             page.evaluate("saveProject()")
         assert download.value.suggested_filename == "Fallback figure.json"
         assert page.locator("#projectName").input_value() == "Fallback figure"
-        # UI review 1: original toolbar placement, consistent icons, real tooltips.
+        # Native controls retained under the workflow-organized toolbar; consistent icons and tooltips.
+        assert page.locator('#uiToolsTab-draw').count() == 1
+        assert page.locator('#uiToolsTab-create').count() == 1
+        assert page.locator('#uiToolsTab-arrange').count() == 1
+        assert page.locator('#uiToolsTab-style').count() == 1
+        assert page.locator('#uiToolsTab-page').count() == 1
         assert page.locator(".toolbar #selectTool").count() == 1
         assert page.locator(".toolbar #nxStudioBtn svg").count() == 1
         assert "Ctrl/Cmd+G" in page.locator("#groupBtn").get_attribute("title")
         assert "Ctrl/Cmd+Shift+G" in page.locator("#ungroupBtn").get_attribute("title")
-        page.locator("#textTool").click()
+        click_tool(page, "textTool")
         assert page.evaluate("activeTool") == "text"
         page.locator("#selectTool").click()
-        page.locator("#shapePaletteBtn").click()
+        click_tool(page, "shapePaletteBtn")
         assert page.locator("#shapePalette").is_visible()
         page.locator("#shapePalette [data-shape-choice]").first.click()
         assert page.evaluate("activeTool") == "box"
         assert page.locator("#shapePaletteBtn svg").count() == 1
-        page.locator("#scifiLinePaletteBtn").click()
+        click_tool(page, "scifiLinePaletteBtn")
         assert page.locator("#shapePalette").is_visible()
-        page.locator("#scifiLinePaletteBtn").click()
+        click_tool(page, "scifiLinePaletteBtn")
         assert not page.locator("#shapePalette").is_visible()
         page.locator("#selectTool").click()
         page.evaluate("nxSnapBadge()")
@@ -193,11 +210,11 @@ with sync_playwright() as p:
         assert page.evaluate("pngExportSize(300)") == {"width":2481,"height":3509,"dpi":300}
         # UI review 6: optional unit-aware rulers, actual ruler drag and non-exported page guides.
         assert not page.locator("#uiRulerTop").is_visible()
-        page.locator("#uiRulerToggle").click()
+        click_tool(page, "uiRulerToggle")
         assert page.locator("#uiRulerTop").is_visible()
         page.evaluate("nxFitAvailable();uiRulerDraw()")
         assert page.locator("#uiRulerCorner").inner_text() == "cm"
-        page.locator("#uiGuideButton").click()
+        click_tool(page, "uiGuideButton")
         page.locator("#uiGuideAxis").select_option("x")
         page.locator("#uiGuideValue").fill("5")
         page.locator("#uiGuideAdd").click()
@@ -215,7 +232,7 @@ with sync_playwright() as p:
         page.mouse.move(target["x"],target["y"],steps=8)
         page.mouse.up()
         assert page.evaluate("uiGuideList().some(g=>g.axis==='y')")
-        page.locator("#uiRulerToggle").click()
+        click_tool(page, "uiRulerToggle")
         assert not page.locator("#uiRulerTop").is_visible()
         assert page.evaluate("window.scifiGuideTargets('x').length") == 0
         # Large-format pages must fit below the old 25% zoom minimum.
@@ -226,9 +243,9 @@ with sync_playwright() as p:
             return canvasWidth*m.a <= shell.clientWidth && canvasHeight*m.d <= shell.clientHeight;
         }""")
         page.evaluate("setZoom(.05)")
-        page.locator("#zoomOut").click()
+        click_tool(page, "zoomOut")
         assert page.evaluate("zoom") == .04
-        page.locator("#zoomIn").click()
+        click_tool(page, "zoomIn")
         assert page.evaluate("zoom") == .05
         page.evaluate("setZoom(0)")
         assert page.evaluate("zoom") == .01
@@ -310,8 +327,8 @@ with sync_playwright() as p:
         # UI review 7: workspace persistence and reset without changing project data.
         assert page.evaluate("uiWorkspaceStorageAvailable()")
         page.evaluate("uiResizeSet('left',340);uiWorkspaceSave()")
-        page.locator("#gridBtn").click()
-        page.locator("#uiRulerToggle").click()
+        click_tool(page, "gridBtn")
+        click_tool(page, "uiRulerToggle")
         page.locator("#scifiRepeatMode").select_option("repeat")
         page.locator("#uiLibSize").select_option("large")
         page.locator("#nxToggle-pages").click()
@@ -347,13 +364,13 @@ with sync_playwright() as p:
             const target={...rect(120,50,80,30,'#abcdef',8),type:'shape',shapeKind:'ellipse',rotation:20,opacity:.6,strokeColor:'#654321',strokeWidth:1};
             objects=[source,target];selectOnly(source.id);render();
         }""")
-        page.locator("#uiPainterBtn").click()
+        click_tool(page, "uiPainterBtn")
         page.locator("#uiPainterCopy").click()
         assert page.locator("[data-paint-attr=fill]").is_checked()
         page.locator("[data-paint-attr=stroke]").uncheck()
         page.locator("[data-paint-attr=line]").uncheck()
         page.evaluate("closeModal();selectOnly(objects[1].id);render()")
-        page.locator("#uiPainterBtn").click()
+        click_tool(page, "uiPainterBtn")
         page.locator("#uiPainterApply").click()
         assert page.evaluate("objects[1].color") == "#123456"
         assert page.evaluate("objects[1].fillGradient.stops[0].color") == "#123456"
@@ -392,7 +409,7 @@ with sync_playwright() as p:
             objects=[nested,locked];selectOnly(nested.id);render();
             window.figColorBefore=JSON.stringify(objects);
         }""")
-        page.locator("#uiFigureColorsBtn").click()
+        click_tool(page, "uiFigureColorsBtn")
         assert page.locator("[data-source-color='#112233']").count() == 1
         assert page.locator("[data-source-color='#DEADDE']").count() == 0
         assert page.locator("[data-source-color='#778899']").count() == 0
@@ -404,7 +421,7 @@ with sync_playwright() as p:
         page.locator("#uiFigColorAfter").click()
         page.locator("#uiFigColorCancel").click()
         assert page.evaluate("JSON.stringify(objects)===window.figColorBefore")
-        page.locator("#uiFigureColorsBtn").click()
+        click_tool(page, "uiFigureColorsBtn")
         page.locator("#uiFigColor-112233").fill("#445566")
         page.locator("#uiFigColor-445566").fill("#112233")
         page.locator("#uiFigColorApply").click()
@@ -445,7 +462,7 @@ with sync_playwright() as p:
             const c=rect(95,40,25,20,'#e6c1d8',0);
             objects=[a,b,c];selection(objects.map(o=>o.id));render();window.boolOriginal=JSON.stringify(objects);
         }""")
-        page.locator("#nxBooleanBtn").click()
+        click_tool(page, "nxBooleanBtn")
         assert page.locator("[data-bool=union]").is_disabled()
         assert "Filled open path" in page.locator("#nxBoolSelection").inner_text()
         page.locator("#nxBoolCloseOpen").check()
@@ -459,7 +476,7 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(objects)===window.boolOriginal")
         # Keep originals is opt-in and creates one independent, editable result.
         page.evaluate("selection(objects.map(o=>o.id));render()")
-        page.locator("#nxBooleanBtn").click()
+        click_tool(page, "nxBooleanBtn")
         assert not page.locator("#nxBoolKeepOriginals").is_checked()
         page.locator("#nxBoolCloseOpen").check()
         page.locator("#nxBoolKeepOriginals").check()
@@ -470,12 +487,12 @@ with sync_playwright() as p:
         page.evaluate("undo()")
         assert page.evaluate("JSON.stringify(objects)===window.boolOriginal")
         page.evaluate("selection(objects.map(o=>o.id));render()")
-        page.locator("#nxBooleanBtn").click()
+        click_tool(page, "nxBooleanBtn")
         assert not page.locator("#nxBoolKeepOriginals").is_checked()
         page.evaluate("closeModal()")
         # Incompatible objects are named and no operation is permitted.
         page.evaluate("objects.push(txt('Label',5,5));selection(objects.map(o=>o.id));render()")
-        page.locator("#nxBooleanBtn").click()
+        click_tool(page, "nxBooleanBtn")
         assert "Not a native closed shape" in page.locator("#nxBoolSelection").inner_text()
         assert page.locator("[data-bool=union]").is_disabled()
         page.evaluate("closeModal()")
@@ -501,7 +518,7 @@ with sync_playwright() as p:
             const locked=txt('Protected',20,200,20,'#123456');locked.fontFamily='Georgia,serif';locked.locked=true;
             objects=[a,b,sym,locked];selectOnly(null);render();window.typeOriginal=JSON.stringify(objects)
         }""")
-        page.locator("#uiFigureTypographyBtn").click()
+        click_tool(page, "uiFigureTypographyBtn")
         assert page.locator("[data-type-kind=size][data-type-source='15']").count() == 1
         assert "3 style entries" in page.locator("[data-type-kind=size][data-type-source='15']").inner_text()
         assert page.locator("[data-type-kind=size][data-type-source='9']").count() == 1
@@ -513,7 +530,7 @@ with sync_playwright() as p:
         page.locator("#uiTypeAfter").click()
         page.locator("#uiTypeCancel").click()
         assert page.evaluate("JSON.stringify(objects)===window.typeOriginal")
-        page.locator("#uiFigureTypographyBtn").click()
+        click_tool(page, "uiFigureTypographyBtn")
         page.locator("[data-type-kind=font][data-type-source='Georgia,serif'] select").select_option("Arial,Helvetica,sans-serif")
         page.locator("[data-type-kind=size][data-type-source='15'] input").fill("12")
         page.wait_for_function("() => !document.querySelector('#uiTypeApply').disabled")
@@ -553,7 +570,7 @@ with sync_playwright() as p:
             const box=txt('Box',20,200,20);box.textBoxMode='fixed';box.textBoxBorderEnabled=true;box.textBoxBorderColor='#123456';box.textBoxBorderWidth=2;
             objects=[a,b,sym,no,zero,lock,box];selectOnly(null);render();window.widthOriginal=JSON.stringify(objects)
         }""")
-        page.locator("#uiFigureWidthsBtn").click()
+        click_tool(page, "uiFigureWidthsBtn")
         assert "4 ·" in page.locator("[data-width-source='1.5']").inner_text()
         page.locator("[data-width-role=arrow]").uncheck()
         assert "3 ·" in page.locator("[data-width-source='1.5']").inner_text()
@@ -564,7 +581,7 @@ with sync_playwright() as p:
         page.locator("#uiWidthAfter").click()
         page.locator("#uiWidthCancel").click()
         assert page.evaluate("JSON.stringify(objects)===window.widthOriginal")
-        page.locator("#uiFigureWidthsBtn").click()
+        click_tool(page, "uiFigureWidthsBtn")
         page.locator("[data-width-role=arrow]").uncheck()
         page.locator("[data-width-source='1.5'] input").fill("0.75")
         page.wait_for_function("() => !document.querySelector('#uiWidthApply').disabled")
@@ -640,7 +657,7 @@ with sync_playwright() as p:
             setCanvasSize(480,320);objects=[rect(20,30,50,40,'#abcdef',0)];selectOnly(null);render();
             window.panelArtwork=JSON.stringify(objects)
         }""")
-        page.locator("#uiPanelBuilderBtn").click()
+        click_tool(page, "uiPanelBuilderBtn")
         page.locator("#uiPanelGenerate").click()
         assert page.locator("[data-panel-index]").count() == 4
         assert page.evaluate("JSON.stringify(objects)===window.panelArtwork")
@@ -656,7 +673,7 @@ with sync_playwright() as p:
         assert page.evaluate("!activePage().panelLayout")
         page.evaluate("redo()")
         assert page.evaluate("activePage().panelLayout.panels.length") == 4
-        page.locator("#uiPanelBuilderBtn").click()
+        click_tool(page, "uiPanelBuilderBtn")
         page.locator("#uiPanelLabels").check()
         page.locator("#uiPanelApply").click()
         assert page.evaluate("objects.filter(o=>o.publicationPanelLabel).map(o=>o.text)") == ["A","B","C","D"]
