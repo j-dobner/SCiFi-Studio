@@ -3,8 +3,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
-def click_tool(page, control):
-    """Expose the native control in its workflow category, then click it."""
+def expose_tool(page, control):
+    """Expose the native control in its workflow category."""
     target = page.locator("#" + control)
     section = target.evaluate("(el) => el.closest('[data-tools-category]')?.dataset.toolsCategory || ''")
     if section and section != "select" and not target.is_visible():
@@ -12,7 +12,10 @@ def click_tool(page, control):
         assert tab.get_attribute("aria-expanded") == "false"
         tab.click()
         assert tab.get_attribute("aria-expanded") == "true"
-    target.click()
+    return target
+
+def click_tool(page, control):
+    expose_tool(page, control).click()
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
@@ -329,7 +332,7 @@ with sync_playwright() as p:
         page.evaluate("uiResizeSet('left',340);uiWorkspaceSave()")
         click_tool(page, "gridBtn")
         click_tool(page, "uiRulerToggle")
-        page.locator("#scifiRepeatMode").select_option("repeat")
+        expose_tool(page, "scifiRepeatMode").select_option("repeat")
         page.locator("#uiLibSize").select_option("large")
         page.locator("#nxToggle-pages").click()
         page.locator("#nxFocusCanvas").click()
