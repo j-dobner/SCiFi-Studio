@@ -54,7 +54,7 @@ jobs:
           git push origin HEAD:main
           if gh release view public-preview >/dev/null 2>&1; then
             gh release upload public-preview SCiFi-Studio.html --clobber
-            gh release edit public-preview --title "SCiFi Studio v25.9" --notes "Verified v25.9 standalone offline editor. This release includes workflow-based tool categories, native lasso/freehand/Bezier editing, contextual controls, clipping, nested group editing and interactive gradients. See the main branch README for instructions, licensing and limitations."
+            gh release edit public-preview --title "SCiFi Studio v26.9.2" --notes "Verified v26.9.2 standalone offline editor, including Biological Studio and 910 CC0 native illustration variants. See the main branch README for instructions, licensing and limitations."
           else
-            gh release create public-preview SCiFi-Studio.html --target "$(git rev-parse HEAD)" --title "SCiFi Studio v25.9" --notes "Verified v25.9 standalone offline editor. See README for instructions, licenses and limitations."
+            gh release create public-preview SCiFi-Studio.html --target "$(git rev-parse HEAD)" --title "SCiFi Studio v26.9.2" --notes "Verified v26.9.2 standalone offline editor. See README for instructions, licenses and limitations."
           fi

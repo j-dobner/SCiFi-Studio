@@ -25,9 +25,13 @@ with sync_playwright() as p:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto((ROOT / name).as_uri())
         page.wait_for_selector("[data-asset]")
-        assert page.evaluate("assets.length") == 471
+        assert page.evaluate("assets.length") == 910
+        assert page.evaluate('assets.every(a => a.license === "CC0-1.0")')
+        assert page.evaluate("SCIFI_LAB_ESSENTIALS.length") == 159
+        assert page.evaluate("SCIFI_VISUAL_ESSENTIALS.length") == 145
+        assert page.evaluate("SCIFI_WORKFLOW_ESSENTIALS.length") == 135
         assert page.evaluate("SCIFI_BUILTIN_MOLECULAR_V71.length") == 329
-        for category, count in (("Human Organoids", 13), ("Molecular Biology Essentials", 329)):
+        for category, count in (("Human Organoids", 13), ("Molecular Biology Essentials", 329), ("Visual Essentials", 145), ("Laboratory Essentials", 159), ("Scientific Concepts & Workflows", 135)):
             page.locator("#categoryFilter").select_option(category)
             assert page.evaluate("(c) => assets.filter(a=>categoryMatch(a,c)).length", category) == count
             assert page.locator("[data-asset]").count() > 0

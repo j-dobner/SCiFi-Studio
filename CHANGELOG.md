@@ -1,5 +1,12 @@
 # Changelog
 
+## v26.9.2 public release — 2026-12-01
+
+- Consolidate the v26 Biological Studio generators and all three new native artwork collections.
+- Complete authorized CC0 dedication for 135 Scientific Concepts & Workflows variants; 910 built-in variants total (471 original, 145 Visual Essentials, 159 Laboratory Essentials, 135 workflow).
+- Preserve all v26.9.1 geometry, icon IDs, software MIT and third-party notices.
+- Expand build, provenance and smoke-test inventory checks. Six targeted desktop/mobile regression suites and 18 script syntax checks passed locally; broader and real-device validation remains pending.
+
 ## v22.1 public preview — 2026-11-27
 
 - Restore 414 independently constructed, developer-authorized CC0 illustrations; retain all 57 existing developmental records unchanged (471 total).
