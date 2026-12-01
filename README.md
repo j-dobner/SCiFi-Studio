@@ -2,7 +2,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v25.9 · 30 November 2026**
+**v26.9.2 · 1 December 2026**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -29,7 +29,7 @@ The toolbar is organized by task: **Select**, **Draw**, **Create**, **Arrange**,
 | Edit native artwork | Double-click a native illustration to enter its editor, or select a group and edit its components. Use Layers or **Hierarchy…** to navigate nested components, reorder, lock or hide elements. Group and icon editing use explicit Save/Cancel; Escape discards the active uncommitted editing session. Group/ungroup, duplicate and delete selected objects. |
 | Draw | Choose geometric shapes, arrows, connectors, branching connectors or the pen tools. For Bézier paths, click for a corner and drag for curve handles; use Finish open or Close + fill. Use Freehand for editable, smoothed paths. Double-click a path for its node controls; add nodes without changing the existing curve, or delete and convert nodes. Combine compatible shapes. |
 | Add text | Choose Text, click the canvas, then double-click the label to open rich text. Select characters to format. Use **Text box · background & border** for background, border, padding and corner radius. Fixed boxes resize independently of the text. |
-| Build diagrams | Use the biological structure generator, molecular structure tools, connectors and reusable custom icons. The built-in plot builder creates illustrative/synthetic plots, not an analysis of imported experimental data. |
+| Build diagrams | Use Biological Studio (configurable colonies, tissues, membranes, vesicles, vessels, plates, neurons, lattices and modular animal cells), molecular structure tools, connectors and reusable custom icons. The built-in plot builder creates illustrative/synthetic plots, not an analysis of imported experimental data. |
 | Layout | Set page dimensions in px, mm, cm or in; use rulers, guides, smart snapping, alignment and distribution. Create additional pages with the page dock. Panel layout provides nonprinting frames and optional editable panel labels. |
 | Harmonize formatting | Use Format painter, Figure colors, Typography and Line widths to preview and apply compatible native formatting changes. Locked/hidden or imported artwork may be excluded. **Style → Edit gradient…** provides draggable linear endpoints, radial centers/radii and color stops, stop opacity, presets and explicit Apply/Cancel. |
 | Customize workspace | Collapse or resize panels, use Focus canvas, and open Preferences to configure common workspace settings. |
@@ -67,7 +67,7 @@ Raster exports support 1–2400 DPI within 40 megapixels and 16,384 px per side.
 
 ## Illustration library and reuse
 
-The built-in library contains **471 cleared native editable illustrations**: 329 molecular biology, 13 human organoids, 36 expanded cell atlas, 19 early progenitors, 17 original lineage illustrations, 34 embryogenesis illustrations and 23 Carnegie stages. Molecular variants are grouped by default. Import your own images/SVGs and save reusable custom icons or icon packs as needed; imported artwork may not be natively editable and its rights remain your responsibility. Unresolved private artwork, including laboratory essentials, branded instruments and legacy drawings, is excluded.
+The built-in library contains **910 CC0 native editable illustration variants**: 471 original scientific illustrations (329 molecular biology, 13 human organoids, 36 expanded cell atlas, 19 early progenitors, 17 original lineage illustrations, 34 embryogenesis illustrations and 23 Carnegie stages), 145 Visual Essentials, 159 generic Laboratory Essentials and 135 Scientific Concepts & Workflows. The new collections provide scientific-color, outline and monochrome variants, plus one user-original magnifier. Families are grouped by default. Import your own images/SVGs and save reusable custom icons or icon packs as needed; imported artwork may not be natively editable and its rights remain your responsibility. Unresolved private artwork, branded instruments and legacy drawings are excluded.
 
 The software is MIT-licensed; cleared original built-in artwork is dedicated under CC0 1.0, including commercial reuse. User imports and third-party rights are not covered. Illustrations are schematic; verify scientific accuracy and suitability for your application.
 
@@ -75,7 +75,15 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 
 SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
 
-## v25.9 — Native illustration and editing milestone
+## v26.9.2 — Biological Studio and CC0 illustration milestone
+
+- Configurable native biological building blocks: cell colonies, epithelial sheets and rosettes, bilayers and vesicles, vessels and culture plates, neurons and molecular lattices, modular animal cells and organelles. Older saved geometry is retained unless explicitly regenerated.
+- 439 additional original editable illustration variants, for a total of 910. All are dedicated under CC0 1.0 to the extent the represented rights holder controls the relevant rights. See the [per-icon provenance register](artwork/PROVENANCE.json). The software remains MIT; third-party UI notices are unchanged.
+- The laboratory collection uses generic comic silhouettes. Selected consumables and plate dimensions are based on published factual measurements; other equipment remains schematic. The workflow illustrations are conceptual rather than validated protocols or measured data.
+- Six targeted desktop and emulated mobile Chromium regression suites passed on the local v26.9.2 standalone. All 18 inline scripts passed syntax checks. The remaining twelve regression suites and comprehensive real-device/other-browser validation are not yet confirmed for this version.
+- [Development roadmap and acceptance checklist](ROADMAP.md). Next: v27 custom icon workflow, then editable scientific templates and publication usability.
+
+## v25.9 — Native illustration and editing milestone (historical)
 
 This release consolidates the v25 series of desktop and mobile editing improvements. The built-in cleared artwork inventory remains unchanged (471 native icons).
 
@@ -93,7 +101,7 @@ This release consolidates the v25 series of desktop and mobile editing improveme
 
 Existing flat-color illustrations remain the default. New clipping containers and extended gradient geometry require v25.9 or a compatible later version for faithful rendering. Freehand smoothing is chosen before drawing; stroke width is constant. Gradient editing operates on one closed native shape at a time. Lasso selects by object centre, not exact contour intersection. The hierarchy navigator is a drill-down dialog rather than a persistent tree. The local development build passed nine Chromium desktop/mobile-emulation regression suites; physical S Pen and comprehensive cross-browser validation remain pending.
 
-Next development phase: improve the existing Biological Studio generators, their parametric controls, distribution algorithms, scientific proportions and illustration styles. No microscopy-processing expansion is planned.
+The subsequent v26 development phase has implemented the Biological Studio and artwork expansion described above. No microscopy-processing expansion is planned.
 
 ## v24.5 — Mobile rich text editing review
 
