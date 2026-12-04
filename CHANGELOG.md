@@ -1,5 +1,12 @@
 # Changelog
 
+## v26.10 public preview — 2026-12-04
+
+- Add Shift-constrained 1:1 geometric drawing and a persistent Draw toggle for desktop and touch; Circle stays circular.
+- Lower native geometric shape minimum to 0.1 design px, support decimal dimensions, adaptive tiny outlines and screen-space selection handles.
+- Add permanent canvas zoom, Fit, 100%, displayed/export size and clean publication-width preview with DPI estimates.
+- Preserve project format, existing resize modifiers, and all 910 CC0 illustrations. Full release validation is gated by CI; no new Zenodo archive is claimed.
+
 ## v26.9.2 public release — 2026-12-01
 
 - Consolidate the v26 Biological Studio generators and all three new native artwork collections.

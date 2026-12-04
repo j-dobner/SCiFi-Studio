@@ -3,7 +3,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v26.9.2 · 1 December 2026**
+**v26.10 · 4 December 2026**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -79,6 +79,13 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 ## Development status and release history
 
 SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
+
+## v26.10 — Precision drawing and export scale
+
+- Hold **Shift while drawing** a geometric shape to constrain width and height to 1:1, or enable the **1:1 drawing** toggle in Draw (also on touch devices). The Circle tool always stays circular. Existing Shift/Alt free-resize behavior is unchanged.
+- Native shapes can be as small as 0.1 design px through decimal Properties fields. Tiny shapes have adaptive default outlines and unobtrusive selection handles; short drags are protected from snapping collapse.
+- Persistent canvas zoom controls: numeric percent, −/+, Fit, 100%, displayed CSS pixel size and physical export dimensions. Preview shows clean artwork at a chosen nominal publication width, with actual-document raster DPI estimates. Physical monitor size is not calibrated. Zoom and preview do not modify project data or export resolution.
+- All 910 CC0 illustrations and project format retained. The archived v26.9.2 Zenodo DOI refers to that archived version, not this new preview.
 
 ## v26.9.2 — Biological Studio and CC0 illustration milestone
 

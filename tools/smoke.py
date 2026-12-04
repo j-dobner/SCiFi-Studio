@@ -905,5 +905,68 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(currentProjectData())")==before
         assert not errors,errors
         context.close()
+
+    # v26.10 — independent real-editor regression on both entry points.
+    for name in ("index.html", "SCiFi-Studio.html"):
+        for mobile in (False, True):
+            context = browser.new_context(viewport={"width":412,"height":892} if mobile else {"width":1440,"height":900},has_touch=mobile,is_mobile=mobile,device_scale_factor=3 if mobile else 1)
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto((ROOT / name).as_uri())
+            page.wait_for_selector("#scifiScaleBar")
+            assert page.evaluate("assets.length") == 910
+            assert page.locator("#scifiScaleInput").is_visible()
+            page.evaluate("setCanvasSize(200,150);setZoom(1);nx207CenterPage();scifiNext.snap=false;scifiNext.gridSnap=false")
+            assert page.locator("#scifiScaleInput").input_value() == "100"
+            before = page.evaluate("JSON.stringify(currentProjectData())")
+            page.locator("#scifiScaleInput").fill("200")
+            page.locator("#scifiScaleInput").press("Enter")
+            assert page.evaluate("zoom") == 2
+            page.locator("#scifiScaleActual").click()
+            assert page.evaluate("zoom") == 1
+            assert page.evaluate("JSON.stringify(currentProjectData())") == before
+            page.locator("#scifiScalePreview").click()
+            page.wait_for_function("() => document.querySelector('#scifiScalePreviewImage')?.naturalWidth > 0")
+            page.locator("#scifiScalePreviewWidth").fill("85")
+            page.locator("#scifiScalePreviewActual").click()
+            assert "85" in page.locator("#scifiScalePreviewSummary").inner_text()
+            page.locator("#scifiScalePreviewDpi").fill("600")
+            assert "1,250" in page.locator("#scifiScalePreviewExport").inner_text()
+            page.evaluate("closeModal()")
+            assert page.evaluate("JSON.stringify(currentProjectData())") == before
+            # Verify same geometry is calculated for draft and final in all drag quadrants.
+            assert page.evaluate("""() => {
+                drawKind='rectangle';uiEqualDraw=false;
+                const m=stage.getScreenCTM(),start={x:70,y:50};
+                const a=new DOMPoint(start.x,start.y).matrixTransform(m);
+                for(const [dx,dy] of [[20,7],[-20,7],[20,-7],[-20,-7],[20,0],[0,20]]){
+                    const b={x:start.x+dx,y:start.y+dy},p=new DOMPoint(b.x,b.y).matrixTransform(m);
+                    const q=uiMicroDrag({start,rawStart:start,clientX:a.x,clientY:a.y},b,{clientX:p.x,clientY:p.y,pointerType:'mouse',shiftKey:true});
+                    if(!q.valid||Math.abs(q.w-20)>1e-6||Math.abs(q.h-20)>1e-6||q.x>start.x||q.y>start.y)return false;
+                }
+                return true;
+            }""")
+            if mobile:
+                page.evaluate("uiMobileSetPanel('tools')")
+                page.locator("#uiEqualDrawBtn").tap()
+                assert page.locator("#uiEqualDrawBtn").get_attribute("aria-pressed") == "true"
+                page.evaluate("uiMobileSetPanel('')")
+            else:
+                click_tool(page,"uiEqualDrawBtn")
+                assert page.locator("#uiEqualDrawBtn").get_attribute("aria-pressed") == "true"
+            page.evaluate("drawKind='rectangle';setTool('box');setZoom(1);nx207CenterPage()")
+            coords = page.evaluate("""() => {const m=stage.getScreenCTM(),a=new DOMPoint(80,60).matrixTransform(m),b=new DOMPoint(95,65).matrixTransform(m);return [a.x,a.y,b.x,b.y]}""")
+            # Real mouse input exercises handleDown/Move/Up on both viewport configurations.
+            page.mouse.move(coords[0],coords[1]);page.mouse.down();page.mouse.move(coords[2],coords[3],steps=4);page.mouse.up()
+            assert page.evaluate("objects.length===1 && objects[0].w===15 && objects[0].h===15")
+            page.evaluate("setTool('select');selectOnly(objects[0].id);render()")
+            if not mobile:
+                page.locator("#propW").fill("0.1")
+                page.locator("#propW").press("Tab")
+                assert page.evaluate("selectedObj().w===.1 && selectedObj().h===.1")
+            assert not errors, errors
+            context.close()
+
     browser.close()
 print("Chromium startup, library categories and search passed.")
