@@ -6,6 +6,11 @@ authors:
   - family-names: Dobner
     given-names: Jochen
     affiliation: "IUF - Leibniz-Institut für umweltmedizinische Forschung GmbH"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24829646"
+    description: "Zenodo archive; consult the record for the exact archived version."
+license: MIT
 repository-code: "https://github.com/j-dobner/SCiFi-Studio"
 abstract: "Offline-first, human-directed and AI-assisted scientific vector figure editor for stem cell research, developmental biology, molecular biology and laboratory workflows."
 version: "26.9.2"

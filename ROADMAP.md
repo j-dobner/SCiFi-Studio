@@ -34,4 +34,10 @@ Develop and review one small increment at a time. Every increment must include a
 - [ ] Update roadmap/checklist/handover with latest state and next proposed increment.
 - [ ] Only after publication authorization: update source, validator, documentation and release; verify CI and public download before marking published.
 
+## Scientific archiving checklist (public releases)
+- [ ] Verify the exact version, release date, author metadata and applicable software/artwork licenses in CITATION.cff and .zenodo.json. Keep .zenodo.json version-independent.
+- [ ] Confirm the archive DOI resolves and distinguish the all-versions DOI from the version-specific DOI; use the latter when citing an exact release. Do not copy a previous version DOI into a new release citation.
+- [ ] Verify the released source archive and standalone download, citation metadata and DOI badge. Confirm the Zenodo record describes the exact release and its licensing limitations.
+- [ ] Future usability increment: add an offline-accessible software citation and copy action to the editor About interface once DOI scope is verified.
+
 Next: v27.1 — direct save selection as reusable icon.

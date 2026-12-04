@@ -9,6 +9,10 @@
 
 SCiFi Studio (Stem Cell integrated Figure illustrator) is an offline-first, browser-based workspace for creating native editable scientific illustrations, cartoon-style biological diagrams, graphical abstracts, experimental workflows and publication figures. It uses the same native editing engine and project format on desktop, tablet and phone.
 
+## Cite SCiFi Studio
+
+If you use SCiFi Studio in your research, please cite the software release you used. Visit the [Zenodo archive](https://doi.org/10.5281/zenodo.24829646) for the published citation and version-specific DOI. For reproducibility, record the exact software version used. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff); the GitHub **Cite this repository** control can export it. Built-in cleared CC0 artwork does not require attribution; this software citation is a request for scholarly credit, not an additional license condition.
+
 ## Quick start
 
 1. Download the standalone HTML using the link above. No GitHub account, installation or server is required. The file is the application, not an exported figure.
