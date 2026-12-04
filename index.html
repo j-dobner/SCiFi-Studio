@@ -79,7 +79,7 @@ The 439 additional variants are dedicated to CC0 1.0 Universal by the represente
 <html lang="en">
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SCiFi Studio v26.9.2 — CC0 library and Biological Studio</title>
+<title>SCiFi Studio v26.10 — CC0 library and Biological Studio</title>
 <style>
 :root{--ink:#1b2841;--muted:#7c879b;--stroke:#e5eaf1;--blue:#4267e8;--blue2:#edf2ff;--bg:#f3f5f9;--panel:#fff;--shadow:0 14px 40px rgba(30,44,77,.08)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:13px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.36;cursor:default}.app{height:100vh;min-height:630px;display:flex;flex-direction:column;overflow:hidden}
@@ -304,7 +304,7 @@ The 439 additional variants are dedicated to CC0 1.0 Universal by the represente
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v26.9.2</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
+    <div class="brand"><div class="brandmark" id="brandIcon"></div><div><div class="brandname" title="Stem Cell integrated Figure illustrator">SC<span style="color:#6e8af4">i</span>Fi<span style="font-weight:600;font-size:10px;vertical-align:middle;color:#8e9ab1;margin-left:8px">v26.10</span></div><div class="brandsub">Stem Cell integrated Figure illustrator</div></div></div>
     <div class="top-actions"><span class="statuspill"><i></i> Works offline · no sign-in</span><div class="divider-v"></div><input id="projectName" class="projectname" value="Untitled figure" title="Project name" aria-label="Project name" /></div>
     <div class="top-right"><button class="btn icononly optional" id="undoBtn" title="Undo (Ctrl+Z)"></button><button class="btn icononly optional" id="redoBtn" title="Redo (Ctrl+Y)"></button><div class="divider-v optional"></div><button class="btn optional" id="templatesBtn"></button><button class="btn" id="newProjectBtn" title="New figure"></button><button class="btn" id="galleryBtn" title="Saved projects gallery"></button><button class="btn" id="saveBtn"></button><button class="btn primary" id="exportBtn"></button></div>
   </header>
@@ -840,8 +840,42 @@ function scalePathGeometry(o,original,sx,sy){
  });
  o.strokeWidth=+((original.strokeWidth??3)*Math.min(sx,sy)).toFixed(3);
 }
+// SCIFI_PRECISION_GEOMETRY_INCREMENT_1
+const uiMicroMin=.1;
+let uiEqualDraw=false;
+function uiMicroShape(o){return o?.type==='rect'||o?.type==='shape'}
+function uiMicroDimension(v){return Math.max(uiMicroMin,Math.round(v*1000)/1000)}
+function uiMicroFactor(o,f){return Math.max(uiMicroMin/o.w,uiMicroMin/o.h,f)}
+function uiMicroScale(){const m=stage.getScreenCTM();return Math.max(.001,m?Math.hypot(m.a,m.b):zoom)}
+function uiMicroDrag(s,p,e){
+ const raw=point(e),start=s.rawStart||s.start;
+ const collapse=(Math.abs(p.x-s.start.x)<uiMicroMin&&Math.abs(raw.x-start.x)>=uiMicroMin)||(Math.abs(p.y-s.start.y)<uiMicroMin&&Math.abs(raw.y-start.y)>=uiMicroMin);
+ const a=collapse?start:s.start,b=collapse?raw:p;
+ if(collapse)scifiNext.guide=[];
+ let dx=b.x-a.x,dy=b.y-a.y;
+ if(e.shiftKey||uiEqualDraw||drawKind==='circle'){
+  const side=Math.max(Math.abs(dx),Math.abs(dy));
+  dx=(dx<0?-1:1)*side;dy=(dy<0?-1:1)*side;
+ }
+ const w=Math.abs(dx),h=Math.abs(dy);
+ const screen=Math.hypot(e.clientX-s.clientX,e.clientY-s.clientY);
+ return {x:Math.min(a.x,a.x+dx),y:Math.min(a.y,a.y+dy),w,h,valid:screen>=(e.pointerType==='touch'?4:2)&&w>=uiMicroMin-1e-8&&h>=uiMicroMin-1e-8};
+}
+function uiMicroNewShape(kind,x,y,w,h){
+ const o=makeShape(kind,x,y,uiMicroDimension(w),uiMicroDimension(h));
+ const short=Math.min(o.w,o.h);
+ if(short<10)o.strokeWidth=+Math.min(2,short*.2).toFixed(3);
+ if(o.type==='rect'&&o.radius)o.radius=Math.min(o.radius,short/2);
+ return o;
+}
+function uiMicroSelection(o){
+ const scale=uiMicroScale(),pad=9/scale,left=-pad,top=-pad,w=o.w+2*pad,h=o.h+2*pad,sz=7/scale;
+ const handles=['nw','n','ne','e','se','s','sw','w'].map(name=>{const p=handlePointOnRect(name,left,top,w,h);return '<rect class="handle" data-handle="'+name+'" x="'+(p.x-sz/2)+'" y="'+(p.y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+(1/scale)+'" vector-effect="non-scaling-stroke" style="cursor:'+handleCursor(name)+'"/>'}).join('');
+ const cy=top-20/scale,cx=o.w/2;
+ return '<g transform="translate('+o.x+' '+o.y+') rotate('+(o.rotation||0)+' '+(o.w/2)+' '+(o.h/2)+')"><rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'" class="selection-box" vector-effect="non-scaling-stroke" style="pointer-events:none"/>'+handles+'<line x1="'+cx+'" x2="'+cx+'" y1="'+top+'" y2="'+cy+'" class="rotate-stem" vector-effect="non-scaling-stroke" pointer-events="none"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(5/scale)+'" class="rotate-handle" data-handle="rotate" vector-effect="non-scaling-stroke"/></g>';
+}
 function scaleObjectSize(o,original,factor){
- o.w=Math.round(original.w*factor*10)/10;o.h=Math.round(original.h*factor*10)/10;
+ if(uiMicroShape(o)){factor=uiMicroFactor(original,factor);o.w=uiMicroDimension(original.w*factor);o.h=uiMicroDimension(original.h*factor)}else{o.w=Math.round(original.w*factor*10)/10;o.h=Math.round(original.h*factor*10)/10;}
  scalePathGeometry(o,original,factor,factor);
  if(o.type==='text'&&o.textBoxMode!=='fixed')o.fontSize=Math.max(4,Math.round((original.fontSize||20)*factor*10)/10);
  if(o.type==='rect')o.radius=Math.max(0,Math.round((original.radius||0)*factor*10)/10);
@@ -849,8 +883,7 @@ function scaleObjectSize(o,original,factor){
 // Shift or Alt while dragging a handle unlocks the aspect ratio.
 // All values are derived from the pointer-down snapshot to prevent accumulating drift.
 function scaleObjectFree(o,original,sx,sy){
- o.w=Math.round(original.w*sx*10)/10;
- o.h=Math.round(original.h*sy*10)/10;
+ if(uiMicroShape(o)){sx=Math.max(uiMicroMin/original.w,sx);sy=Math.max(uiMicroMin/original.h,sy);o.w=uiMicroDimension(original.w*sx);o.h=uiMicroDimension(original.h*sy)}else{o.w=Math.round(original.w*sx*10)/10;o.h=Math.round(original.h*sy*10)/10;}
  scalePathGeometry(o,original,sx,sy);
  if(o.type==='text'&&o.textBoxMode!=='fixed'){
   // Text's font-size is its Y scale; an extra X factor stretches the visible glyphs.
@@ -894,12 +927,12 @@ function anchorPointOnRect(name,left,top,w,h){switch(handleBaseName(name)){
  case 'w':return {x:left+w,y:top+h/2};
  default:return {x:left,y:top};}}
 function resizeHandlesMarkup(left,top,w,h,prefix=''){return ['nw','n','ne','e','se','s','sw','w'].map(name=>{let pt=handlePointOnRect(name,left,top,w,h);return `<rect class="handle" data-handle="${prefix}${name}" x="${pt.x-5.5}" y="${pt.y-5.5}" width="11" height="11" rx="2" style="cursor:${handleCursor(name)}"/>`}).join('')}
-function scaledRectFromHandle(name,left,top,w,h,dx,dy,free){
+function scaledRectFromHandle(name,left,top,w,h,dx,dy,free,minimum=24){
  let hp=handlePointOnRect(name,left,top,w,h),anchor=anchorPointOnRect(name,left,top,w,h),axes=handleAxes(name);
  let proposed={x:hp.x+(axes.x?dx:0),y:hp.y+(axes.y?dy:0)};
  let sx=axes.x?(proposed.x-anchor.x)/(hp.x-anchor.x):1,sy=axes.y?(proposed.y-anchor.y)/(hp.y-anchor.y):1;
  if(!Number.isFinite(sx))sx=1;if(!Number.isFinite(sy))sy=1;
- const minScaleX=24/Math.max(1,w),minScaleY=24/Math.max(1,h);
+ const minScaleX=minimum/Math.max(minimum===24?1:uiMicroMin,w),minScaleY=minimum/Math.max(minimum===24?1:uiMicroMin,h);
  if(free){sx=axes.x?Math.max(minScaleX,sx):1;sy=axes.y?Math.max(minScaleY,sy):1}
  else{let factor=(axes.x&&axes.y)?(Math.abs(sx-1)>Math.abs(sy-1)?sx:sy):(axes.x?sx:sy);factor=Math.max(Math.max(minScaleX,minScaleY),factor);sx=sy=factor}
  return {left:anchor.x+(left-anchor.x)*sx,top:anchor.y+(top-anchor.y)*sy,width:w*sx,height:h*sy,scaleX:sx,scaleY:sy,anchor}
@@ -1174,6 +1207,7 @@ function selectionMarkup(){let list=selectedObjs();if(!list.length)return '';
  if(typeof uiNodeActive==='function'&&uiNodeActive())return uiNodeMarkup(uiNodeActive());
  let onlyOne=list.length===1;
  let outlines=list.map(o=>{if(o.type==='arrow'){const b=bounds(o);return `<g><path d="${scifiTrunkD(o)}" fill="none" stroke="#4777ff" stroke-width="2" stroke-dasharray="5 4" pointer-events="none"/><circle data-arrow-endpoint="start" data-arrow-id="${o.id}" cx="${o.x}" cy="${o.y}" r="12" fill="transparent" stroke="transparent" stroke-width="4" style="cursor:crosshair;pointer-events:all"/><circle cx="${o.x}" cy="${o.y}" r="6" fill="${o.attachStart?'#d9edfa':'#fff'}" stroke="#4777ff" stroke-width="2" pointer-events="none"/><circle data-arrow-endpoint="end" data-arrow-id="${o.id}" cx="${o.x2}" cy="${o.y2}" r="12" fill="transparent" stroke="transparent" stroke-width="4" style="cursor:crosshair;pointer-events:all"/><circle cx="${o.x2}" cy="${o.y2}" r="6" fill="${o.attachEnd?'#d9edfa':'#fff'}" stroke="#4777ff" stroke-width="2" pointer-events="none"/>${onlyOne?rotationHandleMarkup((b.left+b.right)/2,b.top-35):''}</g>`;}
+  if(onlyOne&&uiMicroShape(o)&&Math.min(o.w,o.h)*uiMicroScale()<35)return uiMicroSelection(o);
   const left=-5,top=-5,w=o.w+10,h=o.h+10;
   return `<g transform="translate(${o.x} ${o.y}) rotate(${o.rotation||0} ${o.w/2} ${o.h/2})"><rect x="${left}" y="${top}" width="${w}" height="${h}" class="selection-box"/>${onlyOne?resizeHandlesMarkup(left,top,w,h)+rotationHandleMarkup(o.w/2,-38):''}<rect x="-10" y="-10" width="13" height="13" rx="2" fill="white" stroke="#4777ff" stroke-width="2" pointer-events="none"/></g>`}).join('');
  if(list.length>1){const loneGroup=!activeGroupEditId&&list.every(o=>o.groupId&&o.groupId===list[0].groupId);if(loneGroup)outlines='';let boxes=list.map(bounds),left=Math.min(...boxes.map(b=>b.left))-10,top=Math.min(...boxes.map(b=>b.top))-10,right=Math.max(...boxes.map(b=>b.right))+10,bottom=Math.max(...boxes.map(b=>b.bottom))+10,w=right-left,h=bottom-top;
@@ -1505,7 +1539,7 @@ function insertReusableGroup(a,x,y,withLabel=false){if(!Array.isArray(a.elements
  objects.push(...clones);selection(clones.map(o=>o.id))});setTool('select');showToast('Editable icon group inserted'+(withLabel?' with label':''))}
 
 function addText(x,y){transact(()=>{let o=txt('Double-click to edit',Math.max(0,Math.min(canvasWidth-50,x)),Math.max(0,Math.min(canvasHeight-30,y)),20);objects.push(o);selectOnly(o.id)});scifiAfterDraw('text')}
-function addRect(x,y,w,h){transact(()=>{let o=makeShape(drawKind,x,y,Math.max(w,30),Math.max(h,30));objects.push(o);selectOnly(o.id)})}
+function addRect(x,y,w,h){transact(()=>{let o=uiMicroNewShape(drawKind,x,y,Math.max(w,uiMicroMin),Math.max(h,uiMicroMin));objects.push(o);selectOnly(o.id)})}
 function constrainedLine(start,end,shift){if(!shift)return {x:end.x,y:end.y};const dx=end.x-start.x,dy=end.y-start.y,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),step=scifiNext.angle*Math.PI/180,angle=Math.round(a/step)*step;return {x:start.x+r*Math.cos(angle),y:start.y+r*Math.sin(angle)}}
 function uiNativeCapture(id){try{stage.setPointerCapture(id)}catch{}}
 function handleDown(e){if(e.button!==0)return;if(activeTool==='gradient'){uiGradBegin(e);return}
@@ -1565,7 +1599,7 @@ function handleDown(e){if(e.button!==0)return;if(activeTool==='gradient'){uiGrad
  }
  if(activeTool==='multiArrow'){p=nxSnapPoint(p,e);pointer={kind:'drawMultiArrow',start:p,before:snapshot()};arrowDraft={x:p.x,y:p.y,x2:p.x,y2:p.y};uiNativeCapture(e.pointerId);e.preventDefault();return;}
  if(activeTool==='arrow'){p=nxSnapPoint(p,e);pointer={kind:'drawArrow',start:p,before:snapshot()};arrowDraft={x:p.x,y:p.y,x2:p.x,y2:p.y};uiNativeCapture(e.pointerId);e.preventDefault();return}
- if(activeTool==='box'){p=nxSnapPoint(p,e);pointer={kind:'drawBox',start:p,before:snapshot()};uiNativeCapture(e.pointerId);e.preventDefault();return}
+ if(activeTool==='box'){const rawStart={x:p.x,y:p.y};p=nxSnapPoint(p,e);pointer={kind:'drawBox',start:p,rawStart,clientX:e.clientX,clientY:e.clientY,before:snapshot()};uiNativeCapture(e.pointerId);e.preventDefault();return}
  if(activeTool==='text'){if(inside(p))addText(p.x,p.y);return}
  if(e.target.closest('[data-arrow-body]')&&activeTool==='select'){const id=e.target.closest('[data-arrow-body]').dataset.arrowBody;const o=objects.find(v=>v.id===id);if(o?.type==='arrow'){const wasSelected=selectedIds.has(id);if(!wasSelected&&!e.shiftKey)selectOnly(id);const moving=wasSelected?selectedObjs():[o];pointer={kind:'move',hitId:id,shiftClick:!!e.shiftKey,wasSelected,copyMade:false,start:p,before:snapshot(),originals:new Map(moving.map(v=>[v.id,structuredClone(v)]))};try{uiNativeCapture(e.pointerId)}catch{}redraw();renderInspector();renderLayers();e.preventDefault();return;}}
  if(target){let id=target.dataset.id;
@@ -1629,7 +1663,7 @@ function handleMove(e){if(activeTool==='gradient'){uiGradMove(e);return}
  if(pointer.kind==='resize'){
   let o=objects.find(v=>v.id===pointer.id),old=pointer.original;if(!o)return;
   const angle=(old.rotation||0)*Math.PI/180,localX=dx*Math.cos(angle)+dy*Math.sin(angle),localY=-dx*Math.sin(angle)+dy*Math.cos(angle);
-  const r=scaledRectFromHandle(pointer.handle,0,0,old.w,old.h,localX,localY,freeResizeModifier(e));
+  const r=scaledRectFromHandle(pointer.handle,0,0,old.w,old.h,localX,localY,freeResizeModifier(e),uiMicroShape(old)?uiMicroMin:24);
   const rx=r.left*Math.cos(angle)-r.top*Math.sin(angle),ry=r.left*Math.sin(angle)+r.top*Math.cos(angle);
   o.x=+(old.x+rx).toFixed(1);o.y=+(old.y+ry).toFixed(1);
   if(freeResizeModifier(e))scaleObjectFree(o,old,r.scaleX,r.scaleY);
@@ -1649,7 +1683,7 @@ function handleMove(e){if(activeTool==='gradient'){uiGradMove(e);return}
   redraw();
  }
  if(pointer.kind==='marquee'){pointer.end=p;redraw()}
- if(pointer.kind==='drawBox'){let x=Math.min(pointer.start.x,p.x),y=Math.min(pointer.start.y,p.y),w=Math.abs(dx),h=Math.abs(dy);let draft=makeShape(drawKind,x,y,w,h);draft.id='__drawing';stage.innerHTML=svgDocument()+renderObject(draft,true)}
+ if(pointer.kind==='drawBox'){const q=uiMicroDrag(pointer,p,e);if(q.valid){let draft=uiMicroNewShape(drawKind,q.x,q.y,q.w,q.h);draft.id='__drawing';stage.innerHTML=svgDocument()+renderObject(draft,true)}else redraw()}
 }
 function handleUp(e){if(activeTool==='gradient'){uiGradEnd(e);return}if(pointer?.kind==='freehand'){uiFreehandEnd(e);return}if(pointer?.kind==='lasso'){uiLassoEnd(e);return}if(penDrag){penDrag=null;return}if(!pointer)return;let s=pointer,p=['drawBox','drawArrow','drawMultiArrow','drawConnector'].includes(s.kind)?nxSnapPoint(point(e),e):point(e),editCandidate=null;
  if(s.kind==='drawConnector'){
@@ -1683,7 +1717,7 @@ function handleUp(e){if(activeTool==='gradient'){uiGradEnd(e);return}if(pointer?
   else pushHistory(s.before);
  }
  else if(s.kind==='pathnode'||s.kind==='pathctl'){if(e.type==='pointercancel')restoreSnapshot(s.before);else pushHistory(s.before)}
- else if(s.kind==='drawBox'){if(s.moved){let x=Math.min(s.start.x,p.x),y=Math.min(s.start.y,p.y),w=Math.abs(p.x-s.start.x),h=Math.abs(p.y-s.start.y);if(w>10&&h>10){let o=makeShape(drawKind,x,y,w,h);objects.push(o);selectOnly(o.id);pushHistory(s.before)}}scifiAfterDraw('box')}
+ else if(s.kind==='drawBox'){const q=uiMicroDrag(s,p,e);if(e.type!=='pointercancel'&&q.valid){let o=uiMicroNewShape(drawKind,q.x,q.y,q.w,q.h);objects.push(o);selectOnly(o.id);pushHistory(s.before)}scifiAfterDraw('box')}
  else if(s.kind==='marquee'){if(s.moved){const rect=marqueeRect(s.start,p),hits=objects.filter(o=>hitsMarquee(o,rect)).map(o=>o.id);selection([...s.base,...hits])}else if(!s.additive)selectOnly(null)}
  else if(s.kind==='resize'||s.kind==='group-resize'||s.kind==='rotate'||s.kind==='move'){
   if(uiMobileActive&&['touch','pen'].includes(e.pointerType)&&s.kind==='move'&&!s.moved&&s.hitId){pointer=null;scifiNext.guide=[];render();return}
@@ -1962,7 +1996,7 @@ function renderInspector(){let o=selectedObj(),el=$('#inspector');
  ${o.type==='shape'?`<div class="field"><label for="shapeKindProp">Shape</label><select id="shapeKindProp">${shapeKinds.map(k=>`<option value="${k}" ${o.shapeKind===k?'selected':''}>${k.charAt(0).toUpperCase()+k.slice(1)}</option>`).join('')}</select></div>`:''}
  ${o.type==='path'?`<div class="section"><div class="section-title">Advanced vector tools</div><div class="field"><label>Closed / fill</label><label><input id="pathClosed" type="checkbox" ${o.closed?'checked':''}/> Close contour</label></div><div class="path-paint-pair" role="group" aria-label="Independent Bézier fill and outline controls"><div class="field path-paint-box"><label for="pathFillColor">Fill color</label><input id="pathFillColor" type="color" title="Choose fill color independently" value="${/^#[0-9a-f]{6}$/i.test(o.fillColor)?o.fillColor:'#CAEAF0'}"/><label for="pathFillHex" class="path-hex-label">HEX</label><input id="pathFillHex" class="path-hex" maxlength="7" spellcheck="false" value="${/^#[0-9a-f]{6}$/i.test(o.fillColor)?o.fillColor:'#CAEAF0'}" title="Type a hex color, e.g. #CAEAF0"/><label class="path-none"><input type="checkbox" id="pathFillNone" ${!o.fillColor||o.fillColor==='none'?'checked':''}/> No fill</label></div><div class="field path-paint-box"><label for="pathOutlineColor">Outline color</label><input id="pathOutlineColor" type="color" title="Choose outline color independently" value="${/^#[0-9a-f]{6}$/i.test(o.strokeColor)?o.strokeColor:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#3488A9'}"/><label for="pathOutlineHex" class="path-hex-label">HEX</label><input id="pathOutlineHex" class="path-hex" maxlength="7" spellcheck="false" value="${/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#3488A9'}" title="Type a hex color, e.g. #3488A9"/><label class="path-none"><input type="checkbox" id="pathOutlineNone" ${o.color==='none'?'checked':''}/> No outline</label></div></div><div class="actiongrid"><button class="btn small" id="pathNodesBtn">${activePathEditId===o.id?'Hide':'Edit'} nodes</button><button class="btn small" id="pathSmoothBtn">Smooth nodes</button><button class="btn small" id="pathAddNodeBtn">Add node</button><button class="btn small" id="pathRemoveNodeBtn">Remove last node</button><button class="btn small" id="pathCellBrushBtn">Cell brush</button><button class="btn small" id="pathVesselBtn">Vessel walls</button></div><div class="field"><label>Stroke width</label><input id="pathStrokeWidth" type="number" min="0" max="80" step="0.5" value="${o.strokeWidth||3}"/></div></div>`:''}
  ${o.type==='plot'?`<div class="shared-note">This vector graph contains synthetic illustrative values, not measured experimental data.</div><button class="btn primary" id="editPlot" type="button" style="width:100%;margin:8px 0">Edit plot type &amp; data</button>`:''}
- ${(o.type==='arrow'||o.type==='shape'||o.type==='rect'||o.type==='qc-card')?`<div class="field"><label for="strokeStyle">${o.type==='arrow'?'Line':'Outline'} style</label><select id="strokeStyle">${Object.keys(strokeStyles).map(k=>`<option value="${k}" ${(o.dashStyle||'solid')===k?'selected':''}>${{solid:'Solid',dashed:'Dashed',dotted:'Dotted',dashdot:'Dash · dot'}[k]}</option>`).join('')}</select></div><div class="field"><label for="strokeWidth">${o.type==='arrow'?'Line':'Outline'} width (px)</label><input id="strokeWidth" type="number" min="0" max="35" step="0.5" value="${o.strokeWidth??(o.type==='arrow'?3:2)}" /></div>${o.type!=='arrow'?`<div class="field"><label for="strokeColor">Outline color</label><input type="color" id="strokeColor" value="${svgEsc(o.strokeColor||'#4a8593')}" /></div>`:''}`:''}
+ ${(o.type==='arrow'||o.type==='shape'||o.type==='rect'||o.type==='qc-card')?`<div class="field"><label for="strokeStyle">${o.type==='arrow'?'Line':'Outline'} style</label><select id="strokeStyle">${Object.keys(strokeStyles).map(k=>`<option value="${k}" ${(o.dashStyle||'solid')===k?'selected':''}>${{solid:'Solid',dashed:'Dashed',dotted:'Dotted',dashdot:'Dash · dot'}[k]}</option>`).join('')}</select></div><div class="field"><label for="strokeWidth">${o.type==='arrow'?'Line':'Outline'} width (px)</label><input id="strokeWidth" type="number" min="0" max="35" step="${uiMicroShape(o)?'any':'.5'}" value="${o.strokeWidth??(o.type==='arrow'?3:2)}" /></div>${o.type!=='arrow'?`<div class="field"><label for="strokeColor">Outline color</label><input type="color" id="strokeColor" value="${svgEsc(o.strokeColor||'#4a8593')}" /></div>`:''}`:''}
  ${o.type==='arrow'?`<div class="shared-note">Drag the shaft to move the whole line; drag blue endpoint handles to reshape. Branches snap to lines.</div>${o.branchCount?`<div class="field"><label for="branchCountProp">Evenly spaced branches</label><input id="branchCountProp" type="number" min="1" max="16" value="${o.branchCount}" /></div><div class="shared-note">Branch positions remain evenly distributed when count or mother-line length changes. Individual arrowheads remain draggable.</div>`:''}<button class="btn small" id="addArrowBranchBtn" type="button" style="margin:6px 0 10px;width:100%">＋ ${o.branchCount?'Add one evenly spaced branch':'Attach branch at midpoint'}</button><div class="field"><label for="lineHeadStart">Start arrowhead</label><select id="lineHeadStart">${headStyles.map(k=>`<option value="${k}" ${(o.startHead||'none')===k?'selected':''}>${k.charAt(0).toUpperCase()+k.slice(1)}</option>`).join('')}</select></div><div class="field"><label for="lineHeadEnd">End arrowhead</label><select id="lineHeadEnd">${headStyles.map(k=>`<option value="${k}" ${(o.endHead===undefined?'open':o.endHead)===k?'selected':''}>${k.charAt(0).toUpperCase()+k.slice(1)}</option>`).join('')}</select></div>`:''}
  ${an?.uploaded&&an.variant?`<div class="field"><label for="iconVariant">Icon style</label><select id="iconVariant">${['outline','filled'].map(v=>{const opt=customAssets.find(a=>a.packId===an.packId&&a.originalCategory===an.originalCategory&&a.name===an.name&&a.variant===v);return opt?`<option value="${opt.id}" ${opt.id===an.id?'selected':''}>${v==='outline'?'Outline':'Filled'}</option>`:''}).join('')}</select></div>`:''}
  ${an?`<div class="field" style="margin-top:9px"><label style="display:flex;gap:8px;align-items:center"><input id="removeIconWhite" type="checkbox" ${o.removeWhite?'checked':''}/> Make white icon areas transparent</label><div class="shared-note">Optional color-key filter. May also affect very pale fills.</div></div>`:''}
@@ -1971,7 +2005,7 @@ function renderInspector(){let o=selectedObj(),el=$('#inspector');
   :o.type==='path'?'':`<div class="fieldlabel">${(o.type==='rect'||o.type==='shape')?'Fill color':'Color'}</div><div class="swatches">${palette.map(c=>`<button title="${c}" data-swatch="${c}" class="swatch ${o.color.toLowerCase()===c.toLowerCase()?'active':''}" style="background:${c}"></button>`).join('')}<input title="Custom color" class="colorbox" type="color" id="customColor" value="${/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#5576d9'}"/></div>`}
  ${o.type==='text'?`<div class="field"><label for="fontSize">Font size</label><input type="number" id="fontSize" min="8" max="140" value="${o.fontSize||20}" /></div><div class="field"><label for="singleFontFamily">Font family</label><select id="singleFontFamily">${fontFamilies.map(([id,name])=>`<option value="${svgEsc(id)}" ${validFontFamily(o.fontFamily)===id?'selected':''}>${svgEsc(name)}</option>`).join('')}</select></div><div class="field"><label for="singleFontWeight">Weight</label><select id="singleFontWeight">${fontWeightOptions(o.fontWeight)}</select></div><div class="font-style-row"><label><input type="checkbox" id="singleItalic" ${o.italic?'checked':''}/> Italic</label><label><input type="checkbox" id="singleUnderline" ${o.underline?'checked':''}/> Underline</label></div>`:''}
  <div class="field"><label>Opacity</label><div class="range-line"><input id="opacity" type="range" min="10" max="100" value="${Math.round((o.opacity??1)*100)}"/><span id="opacityVal">${Math.round((o.opacity??1)*100)}%</span></div></div></div>
- <div class="section"><div class="section-title">Position &amp; size</div><div class="fields2"><div class="field"><label for="propX">X</label><input id="propX" type="number" value="${Math.round(o.x)}" /></div><div class="field"><label for="propY">Y</label><input id="propY" type="number" value="${Math.round(o.y)}" /></div>${o.type!=='arrow'?`<div class="field"><label for="propW">Width</label><input id="propW" type="number" min="20" value="${Math.round(o.w)}"/></div><div class="field"><label for="propH">Height</label><input id="propH" type="number" min="20" value="${Math.round(o.h)}"/></div>`:`<div class="field"><label for="propX2">End X</label><input id="propX2" type="number" value="${Math.round(o.x2)}"/></div><div class="field"><label for="propY2">End Y</label><input id="propY2" type="number" value="${Math.round(o.y2)}"/></div>`}</div>${o.type!=='arrow'?`<div class="ratio-note">${ico('check',12)} Aspect ratio locked by default · Hold Shift/Alt while dragging to unlock</div><div class="field"><label>Rotation</label><div class="range-line"><input id="rotation" type="range" min="-180" max="180" step="5" value="${o.rotation||0}"/><span id="rotationVal">${o.rotation||0}°</span></div></div>`:`<div class="field"><label>Line angle</label><div class="range-line"><input id="rotation" type="range" min="-180" max="180" step="1" value="${Math.round(lineAngle(o))}"/><span id="rotationVal">${Math.round(lineAngle(o))}°</span></div></div>`}</div>
+ <div class="section"><div class="section-title">Position &amp; size</div><div class="fields2"><div class="field"><label for="propX">X</label><input id="propX" type="number" value="${Math.round(o.x)}" /></div><div class="field"><label for="propY">Y</label><input id="propY" type="number" value="${Math.round(o.y)}" /></div>${o.type!=='arrow'?`<div class="field"><label for="propW">Width</label><input id="propW" type="number" min="${uiMicroShape(o)?uiMicroMin:20}" step="${uiMicroShape(o)?'any':'1'}" value="${uiMicroShape(o)?o.w:Math.round(o.w)}"/></div><div class="field"><label for="propH">Height</label><input id="propH" type="number" min="${uiMicroShape(o)?uiMicroMin:20}" step="${uiMicroShape(o)?'any':'1'}" value="${uiMicroShape(o)?o.h:Math.round(o.h)}"/></div>`:`<div class="field"><label for="propX2">End X</label><input id="propX2" type="number" value="${Math.round(o.x2)}"/></div><div class="field"><label for="propY2">End Y</label><input id="propY2" type="number" value="${Math.round(o.y2)}"/></div>`}</div>${o.type!=='arrow'?`<div class="ratio-note">${ico('check',12)} Aspect ratio locked by default · Hold Shift/Alt while dragging to unlock</div><div class="field"><label>Rotation</label><div class="range-line"><input id="rotation" type="range" min="-180" max="180" step="5" value="${o.rotation||0}"/><span id="rotationVal">${o.rotation||0}°</span></div></div>`:`<div class="field"><label>Line angle</label><div class="range-line"><input id="rotation" type="range" min="-180" max="180" step="1" value="${Math.round(lineAngle(o))}"/><span id="rotationVal">${Math.round(lineAngle(o))}°</span></div></div>`}</div>
  <div class="section"><div class="section-title">Align to page</div>${alignInspectorButtons()}</div>
  <div class="section"><div class="section-title">Mirror / flip</div><div class="actiongrid"><button class="btn small" data-flip="h">⇋ Flip horizontal</button><button class="btn small" data-flip="v">↕ Flip vertical</button></div></div>
  <div class="section"><div class="section-title">Actions</div><div class="actiongrid"><button class="btn small" id="duplicateProp">${ico('copy',14)} Duplicate</button><button class="btn small" id="deleteProp">${ico('trash',14)} Delete</button><button class="btn small" id="bringFront">${ico('up',14)} To front</button><button class="btn small" id="sendBack">${ico('down',14)} To back</button></div></div>
@@ -2042,7 +2076,7 @@ function renderInspector(){let o=selectedObj(),el=$('#inspector');
  bind('opacity','input',e=>{o.opacity=+e.target.value/100;$('#opacityVal').textContent=e.target.value+'%';redraw()});bind('opacity','change',()=>{pushHistory(opacityBefore||snapshot());opacityBefore=null;render()});let opacityBefore=snapshot();
  const lineAtSliderStart=o.type==='arrow'?structuredClone(o):null;
  bind('rotation','input',e=>{if(o.type==='arrow'){const angle=(+e.target.value-lineAngle(lineAtSliderStart))*Math.PI/180,centerX=(lineAtSliderStart.x+lineAtSliderStart.x2)/2,centerY=(lineAtSliderStart.y+lineAtSliderStart.y2)/2;const a=rotatePoint(lineAtSliderStart.x,lineAtSliderStart.y,centerX,centerY,angle),b=rotatePoint(lineAtSliderStart.x2,lineAtSliderStart.y2,centerX,centerY,angle);o.x=a.x;o.y=a.y;o.x2=b.x;o.y2=b.y}else o.rotation=+e.target.value;$('#rotationVal').textContent=e.target.value+'°';redraw()});bind('rotation','change',()=>{pushHistory(rotationBefore||snapshot());rotationBefore=null;render()});let rotationBefore=snapshot();
- ['propX','propY','propW','propH','propX2','propY2','fontSize'].forEach(id=>bind(id,'change',e=>{let val=+e.target.value;if(!Number.isFinite(val))return;transact(()=>{let key={propX:'x',propY:'y',propW:'w',propH:'h',propX2:'x2',propY2:'y2',fontSize:'fontSize'}[id];if(id==='propW'||id==='propH'){if(o.type==='text'&&o.textBoxMode==='fixed')o[key]=Math.max(20,val);else{let old=structuredClone(o),current=id==='propW'?old.w:old.h;scaleObjectSize(o,old,Math.max(20,val)/current)}}else{o[key]=val;if(id==='fontSize'&&o.type==='text')scifiUpdateTextGeometry(o)}})}));
+ ['propX','propY','propW','propH','propX2','propY2','fontSize'].forEach(id=>bind(id,'change',e=>{let val=+e.target.value;if(!Number.isFinite(val))return;transact(()=>{let key={propX:'x',propY:'y',propW:'w',propH:'h',propX2:'x2',propY2:'y2',fontSize:'fontSize'}[id];if(id==='propW'||id==='propH'){if(o.type==='text'&&o.textBoxMode==='fixed')o[key]=Math.max(20,val);else{let old=structuredClone(o),current=id==='propW'?old.w:old.h;scaleObjectSize(o,old,Math.max(uiMicroShape(o)?uiMicroMin:20,val)/current)}}else{o[key]=val;if(id==='fontSize'&&o.type==='text')scifiUpdateTextGeometry(o)}})}));
  bind('duplicateProp','click',duplicate);bind('deleteProp','click',deleteSelected);
  bind('bringFront','click',()=>transact(()=>{objects=objects.filter(i=>i.id!==o.id).concat(o)}));bind('sendBack','click',()=>transact(()=>{objects=[o,...objects.filter(i=>i.id!==o.id)]}));wireAlignInspector()}
 function renderLayers(){let el=$('#layersList');if(!el)return;el.innerHTML=objects.slice().reverse().map(o=>{let label=byId[o.type]?.name||(o.type==='text'?o.text:o.type==='rect'?'Rectangle':o.type==='shape'?((o.shapeKind||'shape')+' shape'):o.type==='qc-card'?('QC · '+(o.label||'checkpoint')):o.type==='plot'?('Plot · '+(o.plot?.type||'bar')):o.type==='path'?'Bézier path':o.type==='symbol'?('Icon · '+(o.name||'compound')):(o.startHead==='none'&&o.endHead==='none'?'Line':'Arrow connector'));return `<div class="layer ${selectedIds.has(o.id)?'active':''}" data-layer="${o.id}"><span class="layericon">${ico(o.type==='text'?'type':o.type==='arrow'?'arrow':o.type==='rect'?'square':'layers',14)}</span><span class="layername">${svgEsc(label)}${o.groupId?' · grouped'+(o.groupStack?.length?' · nested':''):''}</span></div>`}).join('');el.querySelectorAll('[data-layer]').forEach(b=>{b.ondblclick=()=>{const o=objects.find(x=>x.id===b.dataset.layer);if(o?.type==='symbol')openIconWorkspace(o.id)};b.onclick=e=>{if(e.shiftKey||e.ctrlKey||e.metaKey){toggleSelected(b.dataset.layer);render()}else if(objects.find(o=>o.id===b.dataset.layer)?.type==='path'){selectIndividual(b.dataset.layer);render()}else setSelected(b.dataset.layer)}})}
@@ -2497,7 +2531,7 @@ async function importIconPackFile(file){if(!file)return;if(file.size>MAX_PACK_BY
  $('#packImportApply').onclick=async()=>{const btn=$('#packImportApply');btn.disabled=true;const name=$('#importCollectionName').value,mode=$('#packConflict').value;try{const n=await applyIconPack(pack,mode,name,(done,total)=>{let el=$('#packProgress');if(el)el.textContent=`Processing ${done} / ${total} icons…`});closeModal();showToast(`Imported ${n} icons into ${cleanCollectionName(name)} · save project to retain`)}catch(err){console.error(err);if(btn)btn.disabled=false;showToast('Import failed: '+err.message)}};
 }
 
-function showLicense(){modal(`<h2>SCiFi Studio · v26.9.2</h2><p><strong>Project creator, scientific direction and lead development:</strong> Jochen Dobner (AI-assisted development).</p><p>Copyright &copy; 2026 IUF - Leibniz-Institut für umweltmedizinische Forschung GmbH.</p><p>Software: MIT. All 910 original scientific illustration variants: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>, to the extent permitted by law. User-imported artwork retains its own rights. Interface glyphs: Lucide ISC and Feather MIT; notices are included in the HTML.</p><p>Scientific illustrations are schematic, not diagnostic. <a href="https://github.com/j-dobner/SCiFi-Studio" target="_blank" rel="noopener noreferrer">Project and license documentation</a>.</p>`)}
+function showLicense(){modal(`<h2>SCiFi Studio · v26.10</h2><p><strong>Project creator, scientific direction and lead development:</strong> Jochen Dobner (AI-assisted development).</p><p>Copyright &copy; 2026 IUF - Leibniz-Institut für umweltmedizinische Forschung GmbH.</p><p>Software: MIT. All 910 original scientific illustration variants: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>, to the extent permitted by law. User-imported artwork retains its own rights. Interface glyphs: Lucide ISC and Feather MIT; notices are included in the HTML.</p><p>Scientific illustrations are schematic, not diagnostic. <a href="https://github.com/j-dobner/SCiFi-Studio" target="_blank" rel="noopener noreferrer">Project and license documentation</a>.</p>`)}
 $('#uploadIconBtn').onclick=()=>$('#uploadIconFile').click();
 $('#iconPackBtn').onclick=openIconPackHub;$('#importIconPackFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await importIconPackFile(f);e.target.value=''});
 $('#uploadIconFile').addEventListener('change',async e=>{await importIconFiles(e.target.files);e.target.value=''});
@@ -3654,7 +3688,7 @@ const nx26CSS=document.createElement('style');nx26CSS.textContent=`#nx266-neuron
 
 function nxStudios(){const o=selectedObj();modal(`<h2>Scientific studios</h2><div class="template-list"><button class="btn" id="nxStudioIcon" ${o?.type!=='symbol'?'disabled':''}>Open selected icon in Icon Studio</button><button class="btn" id="nxStudioMol">${o?.molecule?'Edit selected molecule':'Molecule Studio'}</button><button class="btn" id="nxStudioBio">${o?.bioParams?'Edit selected parametric icon':'Parametric biological icons'}</button><button class="btn" id="nxStudioAPI">Scripting API reference</button></div>`);$('#nxStudioIcon').onclick=()=>{closeModal();openIconWorkspace(o.id)};$('#nxStudioMol').onclick=()=>nxMolecule(o?.molecule?o:null);$('#nxStudioBio').onclick=()=>nxParametric(o?.bioParams?o:null);$('#nxStudioAPI').onclick=()=>nxScriptHelp();/* old help removed */if(false)modal('<h2>SCiFi scripting API</h2><p>Use your browser developer console. No code is run from imported projects.</p><pre style="white-space:pre-wrap">SCIFI_API.version\nSCIFI_API.project()\nSCIFI_API.addShape({x:30,y:30,w:80,h:50,kind:"ellipse",color:"#c8e1d8"})\nSCIFI_API.addPath({nodes:[{x:0,y:0},{x:60,y:40}],x:100,y:100})\nSCIFI_API.addText({text:"Example",x:40,y:100})\nSCIFI_API.biological({kind:"bilayer",count:20})\nSCIFI_API.molecule("CCO")\nSCIFI_API.select([id])\nSCIFI_API.repeat({count:5,dx:50,dy:0})\nSCIFI_API.svg()</pre>')}
 nxButton('nxStudioBtn','Studios ▾',nxStudios);const nxIns210=renderInspector;renderInspector=function(){nxIns210();const o=selectedObj();if(!o?.molecule&&!o?.bioParams)return;const el=document.createElement('div');el.className='section';const b=document.createElement('button');b.className='btn small';b.textContent=o.molecule?'Edit molecular connectivity':'Edit biological parameters';b.onclick=()=>o.molecule?nxMolecule(o):nxParametric(o);el.append(b);$('#inspector').append(el)};
-function nxApiAdd(o){transact(()=>{if(objects.length>=5000)throw Error('Page capacity reached');objects.push(o);selectOnly(o.id)});return o.id}const nxSafeN=(n,d=0)=>Number.isFinite(+n)?Math.max(-10000,Math.min(10000,+n)):d;window.SCIFI_API=Object.freeze({version:'20.7',project:()=>structuredClone(currentProjectData()),addShape(v={}){return nxApiAdd({id:uid(),type:'shape',shapeKind:shapeKinds.includes(v.kind)?v.kind:'ellipse',x:nxSafeN(v.x),y:nxSafeN(v.y),w:Math.max(1,nxSafeN(v.w,60)),h:Math.max(1,nxSafeN(v.h,40)),color:validColor(v.color),strokeColor:validColor(v.strokeColor||'#648c9e'),strokeWidth:Math.max(0,Math.min(35,nxSafeN(v.strokeWidth,1.5))),rotation:0,opacity:1})},addPath(v={}){if(!pathNodesOk(v.nodes))throw Error('Provide 2–250 numeric path nodes');const a=v.nodes.map(n=>Object.fromEntries(['x','y','inX','inY','outX','outY'].filter(k=>Number.isFinite(n[k])).map(k=>[k,nxSafeN(n[k])])));const o=pathElem(a.map(n=>({...n,x:n.x+nxSafeN(v.x),y:n.y+nxSafeN(v.y),...(n.inX===undefined?{}:{inX:n.inX+nxSafeN(v.x),inY:n.inY+nxSafeN(v.y)}),...(n.outX===undefined?{}:{outX:n.outX+nxSafeN(v.x),outY:n.outY+nxSafeN(v.y)})})),validColor(v.stroke||'#526e88'),Math.max(0,nxSafeN(v.width,2)),v.fill==='none'||!v.fill?'none':validColor(v.fill),!!v.closed);return nxApiAdd(o)},addText(v={}){return nxApiAdd(txt(String(v.text||'').slice(0,1500),nxSafeN(v.x),nxSafeN(v.y),Math.max(6,Math.min(160,nxSafeN(v.size,20))),validColor(v.color||'#26384a'),500))},biological(v={}){const p=nxBioParams(v);return nxPutSymbol(nxNativeSymbol('Parametric '+p.kind,nxBioChildren(p),{bioParams:p}))},molecule(s){const g=typeof s==='string'?nxSmiles(s):nxGraph(s);if(!g.atoms.length)throw Error('Empty molecule');return nxPutSymbol(nxNativeSymbol('Molecule',nxMolChildren(g),{molecule:g}))},select(ids){selection(Array.isArray(ids)?ids:[]);render()},repeat(v={}){const a=selectedObjs(),n=Math.max(1,Math.min(200,Math.round(+v.count||1)));if(!a.length||objects.length+a.length*n>5000)throw Error('Invalid selection or capacity');const c=nxCenter(nxBounds(a)),add=Array.from({length:n},(_,i)=>nxClone(a,{x:c.x+(i+1)*nxSafeN(v.dx,50),y:c.y+(i+1)*nxSafeN(v.dy,0)})).flat();transact(()=>{objects.push(...add);selection(add.map(o=>o.id))});return add.map(o=>o.id)},svg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${canvasWidth}" height="${canvasHeight}">${svgDocument(true)}</svg>`}});
+function nxApiAdd(o){transact(()=>{if(objects.length>=5000)throw Error('Page capacity reached');objects.push(o);selectOnly(o.id)});return o.id}const nxSafeN=(n,d=0)=>Number.isFinite(+n)?Math.max(-10000,Math.min(10000,+n)):d;window.SCIFI_API=Object.freeze({version:'20.7',project:()=>structuredClone(currentProjectData()),addShape(v={}){return nxApiAdd({id:uid(),type:'shape',shapeKind:shapeKinds.includes(v.kind)?v.kind:'ellipse',x:nxSafeN(v.x),y:nxSafeN(v.y),w:Math.max(uiMicroMin,nxSafeN(v.w,60)),h:Math.max(uiMicroMin,nxSafeN(v.h,40)),color:validColor(v.color),strokeColor:validColor(v.strokeColor||'#648c9e'),strokeWidth:Math.max(0,Math.min(35,nxSafeN(v.strokeWidth,1.5))),rotation:0,opacity:1})},addPath(v={}){if(!pathNodesOk(v.nodes))throw Error('Provide 2–250 numeric path nodes');const a=v.nodes.map(n=>Object.fromEntries(['x','y','inX','inY','outX','outY'].filter(k=>Number.isFinite(n[k])).map(k=>[k,nxSafeN(n[k])])));const o=pathElem(a.map(n=>({...n,x:n.x+nxSafeN(v.x),y:n.y+nxSafeN(v.y),...(n.inX===undefined?{}:{inX:n.inX+nxSafeN(v.x),inY:n.inY+nxSafeN(v.y)}),...(n.outX===undefined?{}:{outX:n.outX+nxSafeN(v.x),outY:n.outY+nxSafeN(v.y)})})),validColor(v.stroke||'#526e88'),Math.max(0,nxSafeN(v.width,2)),v.fill==='none'||!v.fill?'none':validColor(v.fill),!!v.closed);return nxApiAdd(o)},addText(v={}){return nxApiAdd(txt(String(v.text||'').slice(0,1500),nxSafeN(v.x),nxSafeN(v.y),Math.max(6,Math.min(160,nxSafeN(v.size,20))),validColor(v.color||'#26384a'),500))},biological(v={}){const p=nxBioParams(v);return nxPutSymbol(nxNativeSymbol('Parametric '+p.kind,nxBioChildren(p),{bioParams:p}))},molecule(s){const g=typeof s==='string'?nxSmiles(s):nxGraph(s);if(!g.atoms.length)throw Error('Empty molecule');return nxPutSymbol(nxNativeSymbol('Molecule',nxMolChildren(g),{molecule:g}))},select(ids){selection(Array.isArray(ids)?ids:[]);render()},repeat(v={}){const a=selectedObjs(),n=Math.max(1,Math.min(200,Math.round(+v.count||1)));if(!a.length||objects.length+a.length*n>5000)throw Error('Invalid selection or capacity');const c=nxCenter(nxBounds(a)),add=Array.from({length:n},(_,i)=>nxClone(a,{x:c.x+(i+1)*nxSafeN(v.dx,50),y:c.y+(i+1)*nxSafeN(v.dy,0)})).flat();transact(()=>{objects.push(...add);selection(add.map(o=>o.id))});return add.map(o=>o.id)},svg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${canvasWidth}" height="${canvasHeight}">${svgDocument(true)}</svg>`}});
 
 function nxSaveStudioAsset(o){const name=prompt('Name for reusable editable icon',o.name);if(name===null)return;if(customAssets.length>=MAX_CUSTOM_ICONS){showToast('Custom icon capacity reached');return}const a={id:'upload-'+uid()+'-'+uid(),name:String(name||o.name).slice(0,60),category:'My icons',uploaded:true,kind:'group',color:'#527e97',width:o.sourceW,height:o.sourceH,elements:structuredClone(o.children),familyId:o.bioParams?'scifi-parametric-'+o.bioParams.kind:undefined,familyName:o.bioParams?'Parametric '+o.bioParams.kind:undefined,variantMeta:o.bioParams?{style:'Configurable',count:String(o.bioParams.count)}:undefined,bioParams:o.bioParams?structuredClone(o.bioParams):undefined,molecule:o.molecule?structuredClone(o.molecule):undefined,license:'User-created'};registerCustomAsset(a);category='My icons';activateLibraryTab('icons');renderCategories();renderAssets();showToast('Saved reusable icon to My icons · save project to persist')}
 const nxInsAsset=renderInspector;renderInspector=function(){nxInsAsset();const o=selectedObj();if(o?.type!=='symbol')return;const el=document.createElement('div');el.className='section';const b=document.createElement('button');b.className='btn small';b.textContent='Save as reusable icon';b.onclick=()=>nxSaveStudioAsset(o);el.append(b);$('#inspector').append(el)};
@@ -5921,5 +5955,78 @@ uiMobileApply();uiMobileRefreshStatus();
 render();
 
 nxFitAvailable();
+
+// Proportional drawing is independent from the existing resize modifier.
+const uiEqualDrawBtn=uiToolsButton('draw','uiEqualDrawBtn','1:1 drawing',()=>{
+ uiEqualDraw=!uiEqualDraw;
+ uiEqualDrawBtn.setAttribute('aria-pressed',String(uiEqualDraw));
+ uiEqualDrawBtn.classList.toggle('active',uiEqualDraw);
+},'Keep width and height equal while drawing. Shift temporarily enables 1:1 drawing. Does not change resizing.');
+uiEqualDrawBtn.setAttribute('aria-pressed','false');
+const uiMicroZoomBase=setZoom;
+setZoom=function(v){uiMicroZoomBase(v);if(!pointer&&selectedIds.size===1&&uiMicroShape(selectedObj()))redraw()};
+// SCIFI_EXPORT_SCALE_INCREMENT_1 — UI-only.
+(()=>{
+ const shell=$('#canvasShell'),footer=$('.footerbar'),minus=$('#zoomOut'),plus=$('#zoomIn'),legacy=$('#zoomLevel');
+ const style=document.createElement('style');style.textContent=
+ '#scifiScaleBar{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 8px;background:#f8fbfc;border-top:1px solid #d5e1eb;color:#405d70;font-size:12px;min-width:0}'+
+ '#scifiScaleBar .scifi-scale-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}'+
+ '#scifiScaleBar .btn{min-width:30px;min-height:29px;padding:4px 7px;font-size:12px;white-space:nowrap}'+
+ '#scifiScaleBar input{width:64px;min-width:0;padding:4px 3px;border:1px solid #bcced9;border-radius:5px;background:white;color:#315d73;font:inherit;text-align:right;font-variant-numeric:tabular-nums}'+
+ '#scifiScaleBar .scifi-scale-readout{font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere;flex:1 1 190px}'+
+ '#scifiScaleBar #zoomLevel,.ui-tools-zoom:empty,.app.ui-mobile .ui-mobile-zoom{display:none!important}'+
+ '.app.ui-mobile #scifiScaleBar .btn,.app.ui-mobile #scifiScaleBar input{min-height:44px!important}'+
+ '.app.ui-mobile #scifiScaleBar #scifiScaleInput{width:61px;font-size:16px}.app.ui-mobile #scifiScaleBar .scifi-scale-readout{flex-basis:100%;font-size:11px}'+
+ '#scifiScalePreviewViewport{height:min(42vh,440px);min-height:110px;overflow:auto;background:#e8eef1;padding:8px;display:flex;align-items:flex-start;justify-content:flex-start;border:1px solid #d5e1eb;border-radius:7px;overscroll-behavior:contain}'+
+ '#scifiScalePreviewImage{display:block;flex:none;margin:auto;max-width:none;max-height:none;background-color:#fff;background-image:conic-gradient(#e6ebef 25%,white 0 50%,#e6ebef 0 75%,white 0);background-size:16px 16px;box-shadow:0 1px 5px #0002}'+
+ '#scifiScalePreviewSummary,#scifiScalePreviewExport{font-size:12px;color:#405d70;overflow-wrap:anywhere}#scifiScalePreviewMode{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#scifiScalePreviewMode .active,#uiEqualDrawBtn.active{background:#e2eef5;border-color:#97b7c8;color:#28576c}';
+ document.head.append(style);
+ const bar=document.createElement('div');bar.id='scifiScaleBar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Canvas zoom and export preview');
+ bar.innerHTML='<div class="scifi-scale-controls"><label title="Zoom relative to 96-DPI design pixels"><input id="scifiScaleInput" type="number" min="1" max="300" step="any" aria-label="Canvas zoom percentage" inputmode="decimal"> %</label><button class="btn small" type="button" id="scifiScaleFit">Fit</button><button class="btn small" type="button" id="scifiScaleActual" title="One design pixel per CSS screen pixel">100%</button><button class="btn small" type="button" id="scifiScalePreview">Preview</button></div><div class="scifi-scale-readout" id="scifiScaleReadout" aria-label="Displayed and exported page size"></div>';
+ footer.before(bar);
+ const controls=bar.firstElementChild,label=controls.firstElementChild;
+ controls.insertBefore(minus,label);label.after(plus);controls.append(legacy);legacy.setAttribute('aria-hidden','true');minus.setAttribute('aria-label','Zoom out');plus.setAttribute('aria-label','Zoom in');
+ const input=$('#scifiScaleInput'),readout=$('#scifiScaleReadout');
+ input.min=String(MIN_CANVAS_ZOOM*100);input.max=String(MAX_CANVAS_ZOOM*100);
+ const fmt=(n,d=1)=>Number(n.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});
+ function refresh(){
+  const m=stage.getScreenCTM(),sx=(m?Math.hypot(m.a,m.b):zoom)||zoom,sy=(m?Math.hypot(m.c,m.d):zoom)||zoom;
+  if(document.activeElement!==input)input.value=String(Number((zoom*100).toFixed(1)));
+  readout.textContent=fmt(canvasWidth*sx,0)+' × '+fmt(canvasHeight*sy,0)+' CSS px on screen · '+fmt(canvasWidth*25.4/SCIFI_PPI)+' × '+fmt(canvasHeight*25.4/SCIFI_PPI)+' mm export page';
+  readout.title='Actual displayed scale: '+fmt(sx*100)+'% × '+fmt(sy*100)+'%. Screen CSS pixels are not calibrated physical pixels. Pasteboard excluded.';
+ }
+ function preset(v){setZoom(v);nx207CenterPage();refresh()}
+ const previousSetZoom=setZoom;setZoom=function(v){if(!Number.isFinite(Number(v)))return;previousSetZoom(Number(v));refresh()};
+ function applyInput(){const v=input.valueAsNumber;if(Number.isFinite(v)&&v>0)preset(Math.max(MIN_CANVAS_ZOOM,Math.min(MAX_CANVAS_ZOOM,v/100)));input.value=String(Number((zoom*100).toFixed(1)))}
+ input.addEventListener('change',applyInput);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();applyInput();input.blur()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();input.value=String(Number((zoom*100).toFixed(1)));input.blur()}});
+ $('#scifiScaleFit').onclick=()=>{nxFitAvailable();refresh()};$('#scifiScaleActual').onclick=()=>preset(1);
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(refresh);ro.observe(stage);ro.observe(shell)}window.addEventListener('resize',refresh);
+ let previewCleanup=null;
+ function openPreview(){
+  if(activeGroupEditId){showToast('Save or cancel group editing first');return}
+  if(previewCleanup)previewCleanup();
+  const w=canvasWidth,h=canvasHeight,mm=w*25.4/SCIFI_PPI;let url;
+  try{const content=svgDocument(true,structuredClone(objects),pageBackground);url=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'">'+content+'</svg>'],{type:'image/svg+xml;charset=utf-8'}))}catch(e){showToast('Preview unavailable: '+e.message);return}
+  modal('<h2>Export-size preview</h2><p>Clean artwork without selection handles, rulers, guides or pasteboard. Preview settings do not change your document or export settings.</p><div class="fields2"><div class="field"><label for="scifiScalePreviewWidth">Preview width (mm)</label><input id="scifiScalePreviewWidth" type="number" min="1" max="5000" step="any" value="'+Number(mm.toFixed(5))+'"></div><div class="field"><label for="scifiScalePreviewDpi">Raster export DPI (estimate)</label><input id="scifiScalePreviewDpi" type="number" min="1" max="2400" step="1" value="300"></div></div><div id="scifiScalePreviewMode"><button type="button" class="btn small" id="scifiScalePreviewFit">Fit preview</button><button type="button" class="btn small" id="scifiScalePreviewActual">Nominal size</button><button type="button" class="btn small" id="scifiScalePreviewReset">Original width</button></div><div id="scifiScalePreviewViewport"><img id="scifiScalePreviewImage" alt="Clean exported artwork"></div><p id="scifiScalePreviewSummary"></p><p id="scifiScalePreviewExport"></p><p>Nominal size uses 96 CSS px/in. Browser zoom and monitor pixel density can alter physical size; compare with a ruler for exact print size. This is a vector layout preview, not a raster sharpness proof.</p>');
+  const viewport=$('#scifiScalePreviewViewport'),img=$('#scifiScalePreviewImage'),width=$('#scifiScalePreviewWidth'),dpi=$('#scifiScalePreviewDpi'),fit=$('#scifiScalePreviewFit'),actual=$('#scifiScalePreviewActual');let mode='fit';
+  function update(){
+   if(!img.isConnected)return;
+   const target=width.valueAsNumber;
+   if(!Number.isFinite(target)||target<1||target>5000){$('#scifiScalePreviewSummary').textContent='Enter a preview width from 1 to 5,000 mm.';return}
+   const nominal=target*SCIFI_PPI/25.4/w,st=getComputedStyle(viewport),aw=viewport.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight)-2,ah=viewport.clientHeight-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom)-2;
+   const scale=mode==='fit'?Math.max(.0001,Math.min(aw/w,ah/h)):nominal;
+   img.style.width=w*scale+'px';img.style.height=h*scale+'px';
+   fit.classList.toggle('active',mode==='fit');actual.classList.toggle('active',mode==='actual');fit.setAttribute('aria-pressed',String(mode==='fit'));actual.setAttribute('aria-pressed',String(mode==='actual'));
+   $('#scifiScalePreviewSummary').textContent='Target: '+fmt(target)+' × '+fmt(target*h/w)+' mm · displayed: '+fmt(scale/nominal*100)+'% of target size ('+fmt(w*scale,0)+' × '+fmt(h*scale,0)+' CSS px).';
+   try{const size=pngExportSize(dpi.valueAsNumber);$('#scifiScalePreviewExport').textContent='Actual document export: '+fmt(mm)+' × '+fmt(mm*h/w)+' mm · '+fmt(size.width,0)+' × '+fmt(size.height,0)+' px at '+size.dpi+' DPI.'}catch(e){$('#scifiScalePreviewExport').textContent=e.message}
+  }
+  img.src=url;img.onerror=()=>{if(img.isConnected)showToast('Artwork preview could not be rendered')};fit.onclick=()=>{mode='fit';update()};actual.onclick=()=>{mode='actual';update()};$('#scifiScalePreviewReset').onclick=()=>{width.value=String(Number(mm.toFixed(5)));update()};width.oninput=update;dpi.oninput=update;
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(update):null;if(observer)observer.observe(viewport);
+  const modalObserver=new MutationObserver(()=>{if(!img.isConnected||$('#modalOverlay').classList.contains('hidden'))cleanup()});
+  function cleanup(){observer?.disconnect();modalObserver.disconnect();URL.revokeObjectURL(url);if(previewCleanup===cleanup)previewCleanup=null}
+  previewCleanup=cleanup;modalObserver.observe($('#modalOverlay'),{attributes:true,attributeFilter:['class'],childList:true,subtree:true});requestAnimationFrame(()=>{if(img.isConnected)update()});update()
+ }
+ $('#scifiScalePreview').onclick=openPreview;refresh();nxFitAvailable();refresh();
+})();
 </script>
 </body></html>
