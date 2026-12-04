@@ -1,6 +1,6 @@
 # SCiFi Studio development roadmap
 
-Current milestone: v26.10 — precision geometry, 1:1 drawing and canvas/export-size preview; 910 CC0 native illustration variants. MIT software; separate Lucide ISC / Feather MIT notices.
+Current milestone: v26.11 — mirrored editing controls, 1,600% zoom, vector textures and graphical clipboard; 910 CC0 native illustration variants. MIT software; separate Lucide ISC / Feather MIT notices.
 
 Develop and review one small increment at a time. Every increment must include an updated roadmap, acceptance checklist, cumulative new-chat handover, standalone HTML, actual editor previews, editable examples where applicable, provenance and test evidence. Public releases require explicit authorization.
 
