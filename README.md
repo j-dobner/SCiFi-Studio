@@ -1,5 +1,6 @@
 # SCiFi Studio
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24829646.svg)](https://doi.org/10.5281/zenodo.24829646)
+
 **Free, open-source scientific illustration and figure editor.**
 
 **v26.9.2 · 1 December 2026**
