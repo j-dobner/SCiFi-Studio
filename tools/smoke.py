@@ -257,8 +257,8 @@ with sync_playwright() as p:
         page.evaluate("setZoom(0)")
         assert page.evaluate("zoom") == .01
         assert page.locator("#zoomOut").is_disabled()
-        page.evaluate("setZoom(4)")
-        assert page.evaluate("zoom") == 3
+        page.evaluate("setZoom(20)")
+        assert page.evaluate("zoom") == 16
         assert page.locator("#zoomIn").is_disabled()
         # Test real PNG metadata and dimensions with a smaller image.
         page.evaluate("setCanvasSize(96,96)")
@@ -967,6 +967,89 @@ with sync_playwright() as p:
                 assert page.evaluate("selectedObj().w===.1 && selectedObj().h===.1")
             assert not errors, errors
             context.close()
+
+
+    # v26.11: feedback regressions, real export renderer, OS clipboard adapter.
+    for name in ("index.html", "SCiFi-Studio.html"):
+        context=browser.new_context(viewport={"width":1440,"height":900})
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.goto((ROOT/name).as_uri())
+        page.wait_for_selector("#scifiScaleBar")
+        page.evaluate("""() => {
+            setCanvasSize(200,150);setZoom(2);nx207CenterPage();
+            scifiNext.snap=false;scifiNext.gridSnap=false;
+            const o=pathElem([{x:45,y:40,outX:60,outY:25},{x:105,y:55,inX:90,inY:60},{x:65,y:105}], '#527e97',2,'#b6e4e4',true);
+            o.rotation=27;objects=[o];setTool('select');selectIndividual(o.id);activePathEditId=o.id;scifiSelectedNodeIndex=0;render();
+        }""")
+        assert page.evaluate("""() => {
+            const check=()=>{
+                const o=selectedObj(),art=stage.querySelector('[data-id="'+o.id+'"]'),overlay=stage.querySelector('[data-ui-node-overlay]');
+                if(!art||!overlay)return false;
+                for(let i=0;i<o.nodes.length;i++){
+                    const p=o.nodes[i],n=overlay.querySelector('[data-path-node="'+i+'"]');
+                    const a=new DOMPoint(p.x,p.y).matrixTransform(art.getScreenCTM()),b=new DOMPoint(+n.getAttribute('cx'),+n.getAttribute('cy')).matrixTransform(n.getScreenCTM());
+                    if(Math.hypot(a.x-b.x,a.y-b.y)>1e-5)return false;
+                }
+                return true;
+            };
+            if(!check())return false;
+            for(const axis of ['v','h','v','h']){flipSelection(axis);if(!check())return false;}
+            flipSelection('v');return check();
+        }""")
+        # Pointer drag on a rotated and vertically flipped node follows screen motion.
+        xy=page.evaluate("""() => {const n=stage.querySelector('[data-path-node="0"]'),m=n.getScreenCTM(),p=new DOMPoint(+n.getAttribute('cx'),+n.getAttribute('cy')).matrixTransform(m);return [p.x,p.y]}""")
+        page.mouse.move(*xy);page.mouse.down();page.mouse.move(xy[0]+12,xy[1]+9,steps=4);page.mouse.up()
+        after=page.evaluate("""() => {const n=stage.querySelector('[data-path-node="0"]'),p=new DOMPoint(+n.getAttribute('cx'),+n.getAttribute('cy')).matrixTransform(n.getScreenCTM());return [p.x,p.y]}""")
+        assert abs(after[0]-xy[0]-12)<1.5 and abs(after[1]-xy[1]-9)<1.5
+        page.evaluate("""() => {
+            activePathEditId=null;const o=uiMicroNewShape('circle',100,75,30,30);
+            objects=[o];selectOnly(o.id);setZoom(16);nx207CenterPage();render();
+        }""")
+        assert page.evaluate("zoom") == 16
+        assert page.locator("#scifiScaleInput").input_value()=="1600"
+        page.locator("#propW").fill("0.1");page.locator("#propW").press("Tab")
+        assert page.evaluate("selectedObj().w===.1 && selectedObj().h===.1 && selectedObj().strokeWidth<=.021")
+        assert page.evaluate("""() => {
+            const h=stage.querySelector('[data-handle="se"]');return h&&h.getBoundingClientRect().width<12;
+        }""")
+        page.evaluate("""() => {
+            setZoom(2);nx207CenterPage();const o=uiMicroNewShape('rectangle',65,40,70,55);objects=[o];selectOnly(o.id);render();
+        }""")
+        click_tool(page,"uiTextureBtn")
+        page.locator("#uiTextureKind").select_option("crosshatch")
+        page.locator("#uiTextureSpacing").fill("6")
+        page.locator("#uiTextureApply").click()
+        assert page.evaluate("selectedObj().fillTexture.kind==='crosshatch' && selectedObj().fillTexture.spacing===6")
+        assert page.evaluate("""() => {
+            const o=selectedObj();
+            for(const kind of ['hatch','crosshatch','dots','stipple','weave','waves']){
+                const s=renderObject({...o,fillTexture:{...o.fillTexture,kind}},true);
+                if(!s.includes('<pattern')||!s.includes('patternUnits="userSpaceOnUse"')||!s.includes('fill="url(#scifiTexture'))return false;
+            }
+            const copy=readClipboardPayload(clipboardPrefix+JSON.stringify(clipboardPayload()));
+            return copy.elements[0].fillTexture.kind==='crosshatch'&&svgDocument(true).includes('<pattern');
+        }""")
+        assert page.evaluate("""async () => {
+            const g=uiSelectionGraphic(selectedObjs()),blob=await uiSelectionPNG(g),im=await createImageBitmap(blob);
+            const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+            const x=c.getContext('2d');x.drawImage(im,0,0);
+            const corner=x.getImageData(0,0,1,1).data[3],center=x.getImageData(Math.floor(im.width/2),Math.floor(im.height/2),1,1).data[3];
+            im.close();return blob.type==='image/png'&&corner===0&&center>0&&!g.svg.includes('nxSelection')&&g.svg.includes('<pattern');
+        }""")
+        # Test the clipboard payload via a mocked OS write (the actual PNG is rendered above).
+        assert page.evaluate("""async () => {
+            let item;const mock={write:async a=>{item=a[0]},writeText:async()=>{}};
+            Object.defineProperty(navigator,'clipboard',{value:mock,configurable:true});
+            if(typeof ClipboardItem!=='function')return false;
+            stage.focus();copySelected(true);
+            if(!item||!item.types.includes('image/png')||!item.types.includes('text/plain'))return false;
+            const native=await (await item.getType('text/plain')).text(),image=await item.getType('image/png');
+            return !!readClipboardPayload(native)&&image.type==='image/png';
+        }""")
+        assert not errors,errors
+        context.close()
 
     browser.close()
 print("Chromium startup, library categories and search passed.")

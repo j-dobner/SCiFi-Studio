@@ -3,7 +3,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v26.10 · 4 December 2026**
+**v26.11 · 4 December 2026**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -79,6 +79,14 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 ## Development status and release history
 
 SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
+
+## v26.11 — Editing feedback update
+
+- Artwork and Bézier editing nodes share the same horizontal/vertical flip and rotation transform. Resizing keeps the opposite rotated anchor fixed.
+- Zoom up to 1,600% for small native shapes; precise 0.1 design px dimensions, fractional positions, adaptive outlines and screen-sized selection handles.
+- Style → Textures… provides six native vector patterns (hatch, crosshatch, dots, stipple, weave, waves), with adjustable spacing, color, weight, angle and opacity. Texture applies to closed native shapes and paths; it replaces a gradient, and removing it restores the solid fill.
+- Ctrl/Cmd+C or Arrange → Copy selection copies editable SCiFi data and a transparent PNG on browsers supporting graphical clipboard writes. Paste into another SCiFi document as native objects, or into compatible external apps as an image. If permissions or app support prevent image paste, Arrange → Selection SVG downloads vector artwork. Imported assets may require the same library in the destination project. Native clipboard fallback remains available.
+- No new artwork or Zenodo archive. The 910 CC0 illustrations and existing project schema remain intact.
 
 ## v26.10 — Precision drawing and export scale
 
