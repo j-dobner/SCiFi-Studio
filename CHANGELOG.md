@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.11 public preview — 2026-12-04
+
+- Share object transforms with Bézier editing overlays; correct rotated resize anchor math.
+- Extend canvas zoom to 1,600%, preserve fractional position and adapt default outlines when shrinking native shapes.
+- Add editable vector texture fills with six patterns, export and native copy/paste support.
+- Copy selected artwork as native SCiFi clipboard text and transparent PNG when supported; provide selection SVG download fallback.
+- Preserve 910 CC0 artworks and the archived v26.9.2 release. Browser/OS clipboard compatibility varies; external app paste and physical mobile devices are not independently validated.
+
 ## v26.10 public preview — 2026-12-04
 
 - Add Shift-constrained 1:1 geometric drawing and a persistent Draw toggle for desktop and touch; Circle stays circular.
