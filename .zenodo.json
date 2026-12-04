@@ -1,1 +1,29 @@
 
+{
+  "title": "SCiFi Studio — Stem Cell integrated Figure illustrator",
+  "description": "SCiFi Studio is a free, open-source, offline-first scientific vector illustration and figure editor for researchers, educators and students. It supports editable biological illustrations, graphical abstracts, publication figures, experimental workflows and scientific communication. The software is developed through a human-directed, AI-assisted workflow. Software is distributed under the MIT license. Cleared original built-in illustrations are dedicated under CC0 1.0, subject to applicable third-party rights.",
+  "creators": [
+    {
+      "name": "Dobner, Jochen",
+      "affiliation": "IUF - Leibniz Research Institute for Environmental Medicine"
+    }
+  ],
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "Scientific illustration",
+    "Scientific visualization",
+    "Graphical abstracts",
+    "Publication figures",
+    "Vector graphics",
+    "Stem cell biology",
+    "Developmental biology",
+    "Molecular biology",
+    "Cell biology",
+    "Open science",
+    "Research software",
+    "CC0"
+  ]
+}
+
