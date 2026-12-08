@@ -52,9 +52,12 @@ jobs:
           git add SCiFi-Studio.html
           git diff --cached --quiet || git commit -m "Build verified SCiFi Studio standalone"
           git push origin HEAD:main
+          version=$(python -c 'import pathlib,re; print(re.search(r"<title>SCiFi Studio (v[0-9.]+(?:-dev)?) ",pathlib.Path("index.html").read_text(encoding="utf-8")).group(1))')
+          title="SCiFi Studio $version"
+          notes="CI-verified $version standalone offline editor with 910 CC0 native illustration variants. See the main branch README and changelog for features, licensing and limitations. Development previews are not archival releases."
           if gh release view public-preview >/dev/null 2>&1; then
             gh release upload public-preview SCiFi-Studio.html --clobber
-            gh release edit public-preview --title "SCiFi Studio v26.11" --notes "Verified v26.11 standalone offline editor, including mirrored editing, 1600% zoom, native vector textures, graphical clipboard and 910 CC0 native illustration variants. See the main branch README for instructions, licensing and limitations."
+            gh release edit public-preview --title "$title" --notes "$notes"
           else
-            gh release create public-preview SCiFi-Studio.html --target "$(git rev-parse HEAD)" --title "SCiFi Studio v26.11" --notes "Verified v26.11 standalone offline editor. See README for instructions, licenses and limitations."
+            gh release create public-preview SCiFi-Studio.html --target "$(git rev-parse HEAD)" --title "$title" --notes "$notes"
           fi
