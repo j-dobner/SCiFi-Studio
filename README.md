@@ -3,7 +3,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v26.11 · 4 December 2026**
+**v26.13.8-dev · 8 December 2026 (development preview)**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -79,6 +79,12 @@ The software is MIT-licensed; cleared original built-in artwork is dedicated und
 ## Development status and release history
 
 SCiFi Studio is actively developed. Automated tests cover reproducible standalone builds, approved icon inventory, desktop Chromium and emulated mobile interactions. Real-device/browser compatibility, accessibility and scientific validation are not exhaustive. Contributions, bug reports and feature requests are welcome.
+
+## v26.13.8-dev — Cumulative development preview
+
+The v26.12–26.13.8 increments add direct text editing, wrapping/fitting, repeat transformations, ordered alignment, panning, image cropping, and editable PDF import/append. Page dimensions are now stored per page, with exact physical sizing. Supported PDF rectangular clipping and dash patterns are editable; unsupported PDF operations require the explicit raster fallback. PDF import requires the PDF.js engine (local files or explicitly enabled online loading); the core editor remains offline-first. Tiled raster import has configurable quality.
+
+Additional improvements include compact line spacing, range-aware HEX and properties editing, best-effort last-file picker memory, movable editing windows, group-scoped selection, adjustable pasteboard margins, custom bar colors, custom-icon bounds repair and short-line endpoint handles. Full functional and physical-device validation remains pending.
 
 ## v26.11 — Editing feedback update
 

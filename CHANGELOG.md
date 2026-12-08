@@ -10,6 +10,7 @@ Cumulative development preview (v26.12 through v26.13.8):
 - Improve text baseline spacing, HEX color and typography inspector editing; remember successful native project file handles and add movable editing windows.
 - Add group-scoped selection, configurable pasteboard margins, per-category/series/individual bar colors, custom-icon painted bounds repair and screen-space short-line endpoint handles.
 - Keep the 15 audited artwork scripts unchanged (910 CC0 illustrations); retain the existing build pipeline and v26.9.2 archival release.
+- Correct startup order for icon previews and page thumbnails; test precise A4 dimensions rather than integer-rounded design pixels.
 - This remains a development build. Full regression and real-device validation are not yet established.
 
 ## v26.11 public preview — 2026-12-04

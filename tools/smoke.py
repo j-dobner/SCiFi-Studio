@@ -213,8 +213,12 @@ with sync_playwright() as p:
         page.locator("#pageOrientation").select_option("portrait")
         page.locator("#pageUnit").select_option("cm")
         page.locator("#applyCanvasSize").click()
-        assert page.evaluate("canvasSize()") == {"width":794,"height":1123,"unit":"cm"}
-        assert page.evaluate("pngExportSize(300)") == {"width":2481,"height":3509,"dpi":300}
+        # A4 retains exact physical size in v26.13.2 rather than rounded design pixels.
+        a4 = page.evaluate("canvasSize()")
+        assert a4["unit"] == "cm"
+        assert abs(a4["width"] - 210 * 96 / 25.4) < 0.001
+        assert abs(a4["height"] - 297 * 96 / 25.4) < 0.001
+        assert page.evaluate("pngExportSize(300)") == {"width":2480,"height":3508,"dpi":300}
         # UI review 6: optional unit-aware rulers, actual ruler drag and non-exported page guides.
         assert not page.locator("#uiRulerTop").is_visible()
         click_tool(page, "uiRulerToggle")
