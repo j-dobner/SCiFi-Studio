@@ -1528,7 +1528,20 @@ function addAsset(id,x=440,y=250,withLabel=false){if(!byId[id])return;$('.left')
  if(withLabel){const groupId='group-'+uid();o.groupId=groupId;appendAssetSubtitle(a,additions,o.x+o.w/2,o.y+o.h,groupId)}
  objects.push(...additions);selection(additions.map(v=>v.id))});
  window.scifiLibraryReviewRecord?.([id]);showToast('Added '+asset.name+(withLabel?' with editable label':''))}
-function reusableGroupSvg(a){const b=ui138AssetView(a);return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.left} ${b.top} ${b.right-b.left} ${b.bottom-b.top}" width="72" height="62">${(b.elements||a.elements).map(o=>renderObject(o,true)).join('')}</svg>`}
+function ui132PageSize(p,fallback={width:canvasWidth,height:canvasHeight,unit:pageUnit}){
+ const raw=p?.canvas??fallback;const s=sanitizeCanvasSize(raw.width,raw.height);
+ return {...s,unit:['px','mm','cm','in'].includes(raw.unit)?raw.unit:'px'};
+}
+function ui132PageMarkup(p,contents=p.elements,bg=p.background,prefix='page'){
+ const s=ui132PageSize(p),w=canvasWidth,h=canvasHeight,u=pageUnit;
+ try{canvasWidth=s.width;canvasHeight=s.height;pageUnit=s.unit;
+  // Page-local clipping IDs must never point to a different-sized page in a stacked SVG or strip.
+  const markup=svgDocument(true,contents,bg),safe=String(prefix).replace(/[^a-zA-Z0-9_-]/g,'_')+'_'+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'_';
+  const ids=new Map();for(const m of markup.matchAll(/\sid="([^"]+)"/g))ids.set(m[1],safe+m[1]);
+  return markup.replace(/\sid="([^"]+)"/g,(m,id)=>m[0]+'id="'+ids.get(id)+'"').replace(/url\(#([^\)]+)\)/g,(m,id)=>ids.has(id)?'url(#'+ids.get(id)+')':m).replace(/\b(href|xlink:href)="#([^"]+)"/g,(m,k,id)=>ids.has(id)?k+'="#'+ids.get(id)+'"':m);
+ }finally{canvasWidth=w;canvasHeight=h;pageUnit=u}
+}
+function reusableGroupSvg(a){const b=typeof ui138AssetView==='function'?ui138AssetView(a):{left:0,top:0,right:Math.max(1,a.width),bottom:Math.max(1,a.height)};return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.left} ${b.top} ${b.right-b.left} ${b.bottom-b.top}" width="72" height="62">${(b.elements||a.elements).map(o=>renderObject(o,true)).join('')}</svg>`}
 function saveSelectionAsIcon(){const chosen=selectedObjs();if(chosen.length<2||!groupsInSelection().length){showToast('Group two or more objects first');return}
  if(customAssets.length>=MAX_CUSTOM_ICONS){showToast('Custom icon library is full');return}
  const name=prompt('Name for this reusable editable icon:','Custom iPSC group');if(name===null)return;
@@ -6485,19 +6498,6 @@ window.SCIFI_V26_12_READY=true;render();
 
 // SCIFI_V26_13_2_PAGE_DIMENSIONS
 // The root canvas remains the active page's canvas for compatibility with older files.
-function ui132PageSize(p,fallback={width:canvasWidth,height:canvasHeight,unit:pageUnit}){
- const raw=p?.canvas??fallback;const s=sanitizeCanvasSize(raw.width,raw.height);
- return {...s,unit:['px','mm','cm','in'].includes(raw.unit)?raw.unit:'px'};
-}
-function ui132PageMarkup(p,contents=p.elements,bg=p.background,prefix='page'){
- const s=ui132PageSize(p),w=canvasWidth,h=canvasHeight,u=pageUnit;
- try{canvasWidth=s.width;canvasHeight=s.height;pageUnit=s.unit;
-  // Page-local clipping IDs must never point to a different-sized page in a stacked SVG or strip.
-  const markup=svgDocument(true,contents,bg),safe=String(prefix).replace(/[^a-zA-Z0-9_-]/g,'_')+'_'+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'_';
-  const ids=new Map();for(const m of markup.matchAll(/\sid="([^"]+)"/g))ids.set(m[1],safe+m[1]);
-  return markup.replace(/\sid="([^"]+)"/g,(m,id)=>m[0]+'id="'+ids.get(id)+'"').replace(/url\(#([^\)]+)\)/g,(m,id)=>ids.has(id)?'url(#'+ids.get(id)+')':m).replace(/\b(href|xlink:href)="#([^"]+)"/g,(m,k,id)=>ids.has(id)?k+'="#'+ids.get(id)+'"':m);
- }finally{canvasWidth=w;canvasHeight=h;pageUnit=u}
-}
 function ui132AllSVG(){
  storeCurrentPage();let y=0,maxW=0;const items=pages.map((p,i)=>{const s=ui132PageSize(p),top=y;y+=s.height;maxW=Math.max(maxW,s.width);return '<svg x="0" y="'+top+'" width="'+s.width+'" height="'+s.height+'" viewBox="0 0 '+s.width+' '+s.height+'" overflow="hidden">'+ui132PageMarkup(p,p.elements,p.background,'export'+i)+'</svg>'});
  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+maxW+' '+y+'" width="'+formatPageUnit(maxW,pageUnit)+pageUnit+'" height="'+formatPageUnit(y,pageUnit)+pageUnit+'">'+items.join('')+'</svg>';
