@@ -3,7 +3,7 @@
 
 **Free, open-source scientific illustration and figure editor.**
 
-**v26.13.8-dev · 8 December 2026 (development preview)**
+**v26.13.9.14-dev · 9 December 2026 (development preview)**
 
 [**Download the standalone editor (.html)**](https://github.com/j-dobner/SCiFi-Studio/releases/download/public-preview/SCiFi-Studio.html) · [Software license (MIT)](LICENSE) · [Artwork license (CC0)](artwork/LICENSE.md) · [Report an issue](https://github.com/j-dobner/SCiFi-Studio/issues)
 
@@ -12,6 +12,17 @@ SCiFi Studio (Stem Cell integrated Figure illustrator) is an offline-first, brow
 ## Cite SCiFi Studio
 
 If you use SCiFi Studio in your research, please cite the software release you used. Visit the [Zenodo archive](https://doi.org/10.5281/zenodo.24829646) for the published citation and version-specific DOI. For reproducibility, record the exact software version used. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff); the GitHub **Cite this repository** control can export it. Built-in cleared CC0 artwork does not require attribution; this software citation is a request for scholarly credit, not an additional license condition.
+
+## Latest development increment (v26.13.9.14)
+
+- Bar plots: live preview, collapsed advanced settings, per-point size/color/opacity/jitter and beeswarm layout, independent bar styling and proportional Y-axis headroom.
+- Text and geometry: preserve selected formatting when replacing text; batch text fitting; separate text-content and text-box alignment; independent width/height, corner radii and per-object centered resizing; preserve selection on Escape and nested icon edits.
+- Export: optional artwork cropping with physical margins; corrected line/arrow alignment; independent fill and stroke opacity; preserve textures in Boolean combinations.
+- PDF: support inactive soft masks, compatible transparency groups, open filled/stroked paths and compound contours with PDF fill rules. Strict import still rejects unsupported effects; raster fallback remains explicit.
+- Workspace: reusable SVG rendering and thumbnail caching, paginated layers, custom-icon deletion, clipboard shortcuts with same-size cross-page placement, multi-page selection/deletion and bounded zoom interception.
+- Capacity: 50,000 objects per page with warning at 5,000; retain nested editable geometry and reject excessive insertion without silently truncating.
+- Branching connectors: smaller trunk, branch and head sizes, shared editing and grouped transformations with independent branch editing.
+- All 910 CC0 illustrations unchanged; archived v26.9.2 and Zenodo DOI unchanged. Targeted desktop/mobile viewport tests; full CI and actual PDF.js/physical-device testing remain outstanding.
 
 ## Quick start
 

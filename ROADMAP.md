@@ -1,6 +1,6 @@
 # SCiFi Studio development roadmap
 
-Current development milestone: v26.13.8-dev — cumulative text, PDF/page, workspace, plot and icon improvements; 910 CC0 native illustration variants. The v26.11 public preview remains the baseline until the new build passes release checks. MIT software; separate Lucide ISC / Feather MIT notices.
+Current development milestone: v26.13.9.14-dev — cumulative plot, text, alignment/export, editable PDF, clipboard, capacity, performance and branching-connector improvements; 910 CC0 native illustration variants. The v26.11 public preview remains the baseline until the new build passes release checks. MIT software; separate Lucide ISC / Feather MIT notices.
 
 Develop and review one small increment at a time. Every increment must include an updated roadmap, acceptance checklist, cumulative new-chat handover, standalone HTML, actual editor previews, editable examples where applicable, provenance and test evidence. Public releases require explicit authorization.
 
