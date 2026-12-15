@@ -1,5 +1,29 @@
 # Changelog
 
+## v26.13.9.18-dev — 2026-12-15
+
+Cumulative increments v26.13.9.15 through v26.13.9.18:
+
+- Correct open arrowhead junction geometry, including thick and very short arrows and branching connectors.
+- Paste copied objects into the visible viewport when the original placement is off-screen; preserve same-size cross-page positions when visible.
+- Keep the viewport steady on Escape; allow single-object center-anchored resizing; prevent backdrop clicks from dismissing editing dialogs.
+- Rename custom icons without changing their stable identifiers or existing artwork; add confirmed individual page deletion directly from thumbnails.
+- Import multiple raster images through the image picker or canvas drag-and-drop (SVG also supported on drop), preserve image aspect ratios and stored resolution, arrange each batch in a non-overlapping grid within the visible area, select the inserted objects and undo placement as a single action. Existing limits: 30 files per batch, 5 MB per file.
+- Retain earlier v26.13.9.14 improvements and all 910 CC0 illustrations. Native PDF editing still has explicit unsupported-operation fallbacks; physical-device testing remains outstanding.
+
+## v26.13.9.14-dev — 2026-12-09
+
+Cumulative increments v26.13.9 through v26.13.9.14:
+
+- Bar plots: live preview, collapsed advanced settings, per-point size/color/opacity/jitter and beeswarm layout, independent bar styling and proportional Y-axis headroom.
+- Text and geometry: preserve selected formatting when replacing text; batch text fitting; separate text-content and text-box alignment; independent width/height, corner radii and per-object centered resizing; preserve selection on Escape and nested icon edits.
+- Export: optional artwork cropping with physical margins; corrected line/arrow alignment; independent fill and stroke opacity; preserve textures in Boolean combinations.
+- PDF: support inactive soft masks, compatible transparency groups, open filled/stroked paths and compound contours with PDF fill rules. Strict import still rejects unsupported effects; raster fallback remains explicit.
+- Workspace: reusable SVG rendering and thumbnail caching, paginated layers, custom-icon deletion, clipboard shortcuts with same-size cross-page placement, multi-page selection/deletion and bounded zoom interception.
+- Capacity: 50,000 objects per page with warning at 5,000; retain nested editable geometry and reject excessive insertion without silently truncating.
+- Branching connectors: smaller trunk, branch and head sizes, shared editing and grouped transformations with independent branch editing.
+- All 910 CC0 illustrations unchanged; archived v26.9.2 and Zenodo DOI unchanged. Targeted desktop/mobile viewport tests; full CI and actual PDF.js/physical-device testing remain outstanding.
+
 ## v26.13.8-dev — 2026-12-08
 
 Cumulative development preview (v26.12 through v26.13.8):

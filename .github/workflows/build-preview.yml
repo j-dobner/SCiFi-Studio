@@ -25,9 +25,15 @@ jobs:
           node-version: '22'
       - run: python tools/build.py
       - run: python tools/validate.py
-      - run: pip install playwright
+      - run: pip install playwright Pillow
       - run: python -m playwright install --with-deps chromium
       - run: python tools/smoke.py
+      - name: Verify recent editor regressions
+        run: |
+          python tools/regression/arrowheads.py SCiFi-Studio.html
+          python tools/regression/viewport-editing.py SCiFi-Studio.html
+          python tools/regression/library-pages.py SCiFi-Studio.html
+          python tools/regression/multi-file-import.py SCiFi-Studio.html
       - name: Upload verified experimental standalone
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7.0.2
