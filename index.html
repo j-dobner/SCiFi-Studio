@@ -79,7 +79,7 @@ The 439 additional variants are dedicated to CC0 1.0 Universal by the represente
 <html lang="en">
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SCiFi Studio v26.13.9.14-dev — CC0 library and Biological Studio</title>
+<title>SCiFi Studio v26.13.9.18-dev — CC0 library and Biological Studio</title>
 <style>
 :root{--ink:#1b2841;--muted:#7c879b;--stroke:#e5eaf1;--blue:#4267e8;--blue2:#edf2ff;--bg:#f3f5f9;--panel:#fff;--shadow:0 14px 40px rgba(30,44,77,.08)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:13px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.36;cursor:default}.app{height:100vh;min-height:630px;display:flex;flex-direction:column;overflow:hidden}
@@ -546,16 +546,74 @@ async function readCustomIcon(file){
  return {id,name,category:'My icons',color:'#5576d9',uploaded:true,kind,svgMarkup,viewBox,source,width,height};
 }
 function customIconLabel(a){return a.kind==='group'?'Editable grouped icon':a.kind==='svg'?'Scalable SVG icon':'Image icon';}
-async function importIconFiles(fileList,at=null){
- const files=Array.from(fileList||[]);if(!files.length)return;
- let successes=[],errors=[];
- for(const f of files.slice(0,30)){
-  try{if(customAssets.length>=MAX_CUSTOM_ICONS)throw Error('Library limit reached; export old collections before adding more');let a=await readCustomIcon(f);registerCustomAsset(a);successes.push(a)}
-  catch(err){errors.push(`${f.name}: ${err.message}`)}
+// v26.13.9.18 — multi-file image insertion, shared by picker and canvas drop.
+const ui147BatchLimit=30;
+let ui147ImportBusy=false;
+function ui147ImportOwner(){return {page:activePageId,scene:objects,workspace:iconWorkspace,group:activeGroupEditId}}
+function ui147OwnerMatches(owner){return owner.page===activePageId&&owner.scene===objects&&owner.workspace===iconWorkspace&&owner.group===activeGroupEditId}
+function ui147ImageRegion(){
+ const v=ui145Viewport();const page={left:0,top:0,right:canvasWidth,bottom:canvasHeight};
+ if(!v)return page;
+ const r={left:Math.max(v.left,0),top:Math.max(v.top,0),right:Math.min(v.right,canvasWidth),bottom:Math.min(v.bottom,canvasHeight)};
+ return r.right>r.left&&r.bottom>r.top?r:v;
+}
+function ui147ImageLayout(list,at,region){
+ const n=list.length,W=region.right-region.left,H=region.bottom-region.top;
+ if(!n||!(W>0&&H>0))throw Error('No visible area for image placement');
+ const gap=Math.min(12,W/(n*3),H/(n*3));let best=null;
+ // Choose a grid that maximizes the common image size, then minimizes empty cells.
+ for(let cols=1;cols<=n;cols++){
+  const rows=Math.ceil(n/cols),size=Math.min(165,(W-gap*(cols-1))/cols,(H-gap*(rows-1))/rows),empty=cols*rows-n;
+  if(size<=0)continue;
+  if(!best||size>best.size+1e-8||Math.abs(size-best.size)<=1e-8&&(empty<best.empty||empty===best.empty&&Math.abs(cols/rows-W/H)<Math.abs(best.cols/best.rows-W/H)))best={cols,rows,size,empty};
  }
- if(files.length>30)errors.push('Import up to 30 icons at a time');
- if(successes.length){category='My icons';renderCategories();renderAssets();activateLibraryTab('icons');if(at){let a=successes[0];addAsset(a.id,at.x,at.y)}showToast(successes.length+' icon'+(successes.length!==1?'s':'')+' added to My icons')}
- if(errors.length){console.warn('Icon import warnings:',errors);if(!successes.length)showToast(errors[0]);else showToast(`${successes.length} imported · ${errors.length} skipped`)}
+ if(!best)throw Error('No space for the imported images');
+ const {cols,rows}=best;let size=best.size;
+ // Preserve the usual initial image size for a single-file import.
+ if(n===1){const a=list[0],ratio=a.width/a.height;size=Math.min(size,120*Math.max(ratio,1/ratio))}
+ const gridW=cols*size+(cols-1)*gap,gridH=rows*size+(rows-1)*gap;
+ const cx=Number.isFinite(at?.x)?at.x:(region.left+region.right)/2,cy=Number.isFinite(at?.y)?at.y:(region.top+region.bottom)/2;
+ const x=Math.max(region.left,Math.min(region.right-gridW,cx-gridW/2)),y=Math.max(region.top,Math.min(region.bottom-gridH,cy-gridH/2));
+ return list.map((a,i)=>{const factor=size/Math.max(a.width,a.height),w=a.width*factor,h=a.height*factor;
+  return {x:x+(i%cols)*(size+gap)+(size-w)/2,y:y+Math.floor(i/cols)*(size+gap)+(size-h)/2,w,h};
+ });
+}
+async function importIconFiles(fileList,at=null,opts={}){
+ const files=Array.from(fileList||[]);if(!files.length)return {imported:0,skipped:0};
+ if(ui147ImportBusy){showToast('An image import is already running');return {imported:0,skipped:files.length}}
+ const place=!!at||!!opts.place,owner=opts.owner||ui147ImportOwner(),successes=[],errors=[];ui147ImportBusy=true;
+ try{
+  for(const f of files.slice(0,ui147BatchLimit)){
+   if(!ui147OwnerMatches(owner))throw Error('Page or editing context changed; import cancelled');
+   try{
+    if(customAssets.length+successes.length>=MAX_CUSTOM_ICONS)throw Error('Custom image library is full');
+    const a=await readCustomIcon(f);
+    if(opts.rasterOnly&&a.kind!=='raster')throw Error('Choose a PNG, JPEG, WebP or TIFF image');
+    successes.push(a);
+   }catch(err){errors.push(`${f.name}: ${err.message}`)}
+  }
+  if(!ui147OwnerMatches(owner))throw Error('Page or editing context changed; import cancelled');
+  const extra=Math.max(0,files.length-ui147BatchLimit);
+  if(extra)errors.push(`${extra} file(s) beyond the ${ui147BatchLimit}-file batch limit`);
+  if(!successes.length){if(errors.length){console.warn('Image import warnings:',errors);showToast(errors[0])}return {imported:0,skipped:files.length,errors}}
+  if(customAssets.length+successes.length>MAX_CUSTOM_ICONS)throw Error('Custom image library is full');
+  if(place&&objects.length+successes.length>SCIFI_PAGE_OBJECT_LIMIT)throw Error(ui142CapacityMessage());
+  const layout=place?ui147ImageLayout(successes,at,ui147ImageRegion()):null;
+  // Decode and validate the entire batch before registering or placing assets.
+  for(const a of successes)registerCustomAsset(a);
+  if(place){
+   if(uiMobileActive)uiMobileSetPanel('');$('.left').classList.remove('mobile-open');setTool('select');
+   const additions=successes.map((a,i)=>{const g=layout[i],o=obj(a.id,g.x,g.y,g.w,g.h);o.sourceAssetId=a.id;o.familyId=a.familyId;o.variantMeta=structuredClone(a.variantMeta||{});if(activeGroupEditId)o.groupId=activeGroupEditId;return o});
+   transact(()=>{objects.push(...additions);selection(additions.map(o=>o.id))});
+   window.scifiLibraryReviewRecord?.(successes.map(a=>a.id));
+  }
+  category='My icons';assetPage=0;renderCategories();renderAssets();activateLibraryTab('icons');
+  const skipped=files.length-successes.length;
+  if(errors.length)console.warn('Image import warnings:',errors);
+  showToast(`${successes.length} ${place?'image/icon'+(successes.length===1?'':'s')+' inserted':'icon'+(successes.length===1?'':'s')+' added to My icons'}${place?' · one undo step':''}${skipped?' · '+skipped+' skipped: '+errors[0]:''}`);
+  return {imported:successes.length,skipped,errors};
+ }catch(err){showToast(err.message);return {imported:0,skipped:files.length,errors:[err.message]}}
+ finally{ui147ImportBusy=false}
 }
 
 const palette=['#4b78d7','#7459ca','#47a49d','#dd8292','#dc9558','#2f415f','#7b91aa','#b1a5ca'];
@@ -732,7 +790,7 @@ function renderPages(){
  $('#pageCount').textContent=String(pages.length);
  el.innerHTML=pages.map((p,i)=>{
   let contents=p.id===activePageId?objects:p.elements;const size=ui132PageSize(p);
-  return `<button type="button" role="tab" aria-selected="${p.id===activePageId}" class="page-item ${p.id===activePageId?'active':''}" data-page="${p.id}" title="${svgEsc(p.name)} · ${formatPageUnit(size.width,'mm')} × ${formatPageUnit(size.height,'mm')} mm (double-click to rename)"><span class="page-number">${i+1}</span><svg class="page-thumb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.width} ${size.height}" aria-hidden="true">${window.scifiDenseReady?ui140Thumb(p,contents,p.id===activePageId?pageBackground:p.background):ui132PageMarkup(p,contents,p.id===activePageId?pageBackground:p.background,'thumb')}</svg><span class="page-label">${svgEsc(p.name)}</span></button>`
+  return `<div class="ui146-page-card"><button type="button" role="tab" aria-selected="${p.id===activePageId}" class="page-item ${p.id===activePageId?'active':''}" data-page="${p.id}" title="${svgEsc(p.name)} · ${formatPageUnit(size.width,'mm')} × ${formatPageUnit(size.height,'mm')} mm (double-click to rename)"><span class="page-number">${i+1}</span><svg class="page-thumb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.width} ${size.height}" aria-hidden="true">${window.scifiDenseReady?ui140Thumb(p,contents,p.id===activePageId?pageBackground:p.background):ui132PageMarkup(p,contents,p.id===activePageId?pageBackground:p.background,'thumb')}</svg><span class="page-label">${svgEsc(p.name)}</span></button><button type="button" class="ui146-delete-page" data-remove-page="${svgEsc(p.id)}" aria-label="Delete page ${i+1}: ${svgEsc(p.name)}" title="Delete page ${i+1}: ${svgEsc(p.name)}" ${pages.length<=1?'disabled':''}><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`
  }).join('');
  el.querySelectorAll('[data-page]').forEach(b=>{b.onclick=()=>activatePage(b.dataset.page);b.ondblclick=()=>{activatePage(b.dataset.page);renameCurrentPage()}});
 }
@@ -976,32 +1034,54 @@ const qcStates={'not-assessed':{label:'NOT ASSESSED',fg:'#6d8390',bg:'#edf3f5',a
 const strokeStyles={solid:'',dashed:'9 6',dotted:'2 6',dashdot:'11 5 2 5'};
 const headStyles=['none','open','triangle','circle','diamond'];
 function dashAttr(o){const style=strokeStyles[o.dashStyle||'solid'];return style?`stroke-dasharray="${style}"`:''}
-function scifiMarkerMetrics(o,where){
- const name=where==='start'?(o.startHead||'none'):(o.endHead===undefined?'open':o.endHead);
- const sw=Math.max(.1,Number(o.strokeWidth)||3),explicit=Number.isFinite(o.headSize),size=explicit?Math.max(.05,Math.min(o.headSize,Math.hypot(o.x2-o.x,o.y2-o.y)*.8)):Math.max(9,Math.max(1,sw)*3.35);
- const trim=name==='diamond'?size*1.13:name==='triangle'?size*.92:name==='circle'?size*.93:0;
- return {name,size,sw,trim};
+// v26.13.9.15: one geometry for canvas and exported arrowheads. The
+// open head's visible tip is at the logical endpoint, not a round shaft cap.
+function scifiHeadName(o,where){return where==='start'?(o.startHead||'none'):(o.endHead===undefined?'open':o.endHead)}
+function scifiHeadSize(o){
+ const sw=Math.max(.1,Number(o.strokeWidth)||3),len=Math.hypot(o.x2-o.x,o.y2-o.y);
+ const two=scifiHeadName(o,'start')!=='none'&&scifiHeadName(o,'end')!=='none';
+ const requested=Number.isFinite(o.headSize)?Math.max(.05,o.headSize):Math.max(9,Math.max(1,sw)*3.35);
+ return Math.min(requested,len*(two?.4:.8));
 }
-// Keep the logical start/end coordinates as the arrowhead tips. Filled markers must not
-// have a round-capped line segment running THROUGH them (or a junction dot on top).
+function scifiArrowStroke(o){
+ const sw=Math.max(.1,Number(o.strokeWidth)||3),names=[scifiHeadName(o,'start'),scifiHeadName(o,'end')];
+ // A head smaller than its shaft cannot form a readable V. Reduce only the
+ // rendered stroke on such tiny arrows, retaining the requested project value.
+ if(names.every(n=>n==='none'))return sw;
+ return Math.max(.000001,Math.min(sw,scifiHeadSize(o)*(names.includes('open')?.38:.65)));
+}
+function scifiMarkerMetrics(o,where){
+ const name=scifiHeadName(o,where),sw=scifiArrowStroke(o),size=scifiHeadSize(o);
+ // For the 32.35-degree half angle, the miter projects half a stroke / sin(angle).
+ // Shift the vertex behind the endpoint by precisely that amount. End the
+ // butt-capped shaft inside the joined V, never at or beyond its apex.
+ const angle=Math.atan2(.57,.9),apex=sw/(2*Math.sin(angle)),wing=Math.max(0,size-apex-sw/2),half=wing*Math.tan(angle);
+ const trim=name==='open'?apex+Math.min(wing*.6,sw*.5):name==='diamond'?size*1.13:name==='triangle'?size*.92:name==='circle'?size*.93:0;
+ return {name,size,sw,trim,apex,wing,half};
+}
 function scifiVisibleArrowShaft(o){
  const dx=o.x2-o.x,dy=o.y2-o.y,len=Math.hypot(dx,dy);
- if(len<.001)return `M${o.x} ${o.y}`;
- const scale=Math.min(1,(len*.88)/Math.max(1,scifiMarkerMetrics(o,'start').trim+scifiMarkerMetrics(o,'end').trim));
- const from=scifiMarkerMetrics(o,'start').trim*scale,to=scifiMarkerMetrics(o,'end').trim*scale;
- const ux=dx/len,uy=dy/len;
- return `M${+(o.x+ux*from).toFixed(3)} ${+(o.y+uy*from).toFixed(3)} L${+(o.x2-ux*to).toFixed(3)} ${+(o.y2-uy*to).toFixed(3)}`;
+ if(len<1e-9)return `M${o.x} ${o.y}`;
+ const a=scifiMarkerMetrics(o,'start').trim,b=scifiMarkerMetrics(o,'end').trim,scale=a+b>len*.98?len*.98/(a+b):1;
+ const from=a*scale,to=b*scale,ux=dx/len,uy=dy/len;
+ return `M${o.x+ux*from} ${o.y+uy*from} L${o.x2-ux*to} ${o.y2-uy*to}`;
+}
+// Retain the rounded unheaded end on solid open arrows, while keeping
+// the headed end butt-capped to prevent the original terminal bulge.
+function scifiOpenBareCap(o,where){
+ if(scifiHeadName(o,where)!=='none'||scifiHeadName(o,where==='start'?'end':'start')!=='open'||strokeStyles[o.dashStyle||'solid']||scifiHeadSize(o)<=0)return '';
+ const start=where==='start';return `<circle cx="${start?o.x:o.x2}" cy="${start?o.y:o.y2}" r="${scifiArrowStroke(o)/2}" fill="${svgEsc(o.color)}"/>`;
 }
 function lineHeadSvg(o,where){
- const {name,size,sw}=scifiMarkerMetrics(o,where);
- if(name==='none')return '';
+ const {name,size,sw,apex,wing,half}=scifiMarkerMetrics(o,where);
+ if(name==='none'||size<=0)return '';
  const from=where==='start'?{x:o.x2,y:o.y2}:{x:o.x,y:o.y},at=where==='start'?{x:o.x,y:o.y}:{x:o.x2,y:o.y2};
  const angle=Math.atan2(at.y-from.y,at.x-from.x)*180/Math.PI,color=svgEsc(o.color);
  const base=`transform="translate(${at.x} ${at.y}) rotate(${angle})"`;
  if(name==='circle')return `<g ${base}><circle cx="-${size*.50}" cy="0" r="${size*.46}" fill="${color}"/></g>`;
  if(name==='diamond')return `<g ${base}><path d="M0 0 L-${size*.62} -${size*.47} L-${size*1.24} 0 L-${size*.62} ${size*.47}Z" fill="${color}" stroke="none"/></g>`;
  if(name==='triangle')return `<g ${base}><path d="M0 0 L-${size} -${size*.58} L-${size} ${size*.58} Z" fill="${color}" stroke="none"/></g>`;
- return `<g ${base}><path d="M-${size*.9} -${size*.57} L0 0 L-${size*.9} ${size*.57}" fill="none" stroke="${color}" stroke-width="${Number.isFinite(o.headSize)?Math.max(.05,Math.min(sw*.7,size*.32)):Math.max(1.6,sw*.7)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ return `<g ${base}><path d="M${-apex-wing} ${-half} L${-apex} 0 L${-apex-wing} ${half}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4"/></g>`;
 }
 const PLOT_SERIES=['#247e95','#dc8184','#60a995','#9777bf','#d3a05a','#577ac6','#b4699a','#718b72','#567591','#a97165','#6399bb','#af9772'];
 const plotKinds=['bar','line','area','scatter','density','ridge','histogram','box','violin','pie','donut','heatmap','qpcr','melt'];
@@ -1217,7 +1297,7 @@ function renderObject(o,exporting=false){const transform=uiObjectTransform(o);
  else if(o.type==='text'&&o.textBoxMode==='fixed'){inside=scifiTextBoxMarkup(o)}
   else if(o.type==='text'){const fs=o.fontSize||20,lines=String(o.text||'').split('\n').slice(0,60);
   inside=`<g transform="scale(${Number.isFinite(o.textScaleX)&&o.textScaleX>0?o.textScaleX:1} 1)"><text x="0" y="${fs}" font-family="${svgEsc(validFontFamily(o.fontFamily))}" font-size="${fs}" font-weight="${o.fontWeight||500}" font-style="${o.italic?'italic':'normal'}" text-decoration="${o.underline?'underline':'none'}" fill="${svgEsc(o.color)}" xml:space="preserve">${lines.map((line,i)=>`<tspan x="0" dy="${i?fs*1.28:0}">${line?svgEsc(line):' '}</tspan>`).join('')}</text></g>`}
- else if(o.type==='arrow'){return `<g ${exporting?'':'data-id="'+o.id+'"'} opacity="${o.opacity??1}"><path d="${scifiVisibleArrowShaft(o)}" fill="none" stroke="${svgEsc(o.color)}" stroke-width="${o.strokeWidth||3}" stroke-linecap="${scifiMarkerMetrics(o,'start').trim||scifiMarkerMetrics(o,'end').trim?'butt':'round'}" stroke-linejoin="round" ${dashAttr(o)}/>${lineHeadSvg(o,'start')}${lineHeadSvg(o,'end')}${!exporting?`<path data-arrow-body="${o.id}" d="${scifiTrunkD(o)}" fill="none" stroke="transparent" stroke-width="22" style="cursor:move;pointer-events:stroke"/>`:''}</g>`}
+ else if(o.type==='arrow'){return `<g ${exporting?'':'data-id="'+o.id+'"'} opacity="${o.opacity??1}"><path d="${scifiVisibleArrowShaft(o)}" fill="none" stroke="${svgEsc(o.color)}" stroke-width="${scifiArrowStroke(o)}" stroke-linecap="${scifiMarkerMetrics(o,'start').trim||scifiMarkerMetrics(o,'end').trim?'butt':'round'}" stroke-linejoin="round" ${dashAttr(o)}/>${scifiOpenBareCap(o,'start')}${scifiOpenBareCap(o,'end')}${lineHeadSvg(o,'start')}${lineHeadSvg(o,'end')}${!exporting?`<path data-arrow-body="${o.id}" d="${scifiTrunkD(o)}" fill="none" stroke="transparent" stroke-width="22" style="cursor:move;pointer-events:stroke"/>`:''}</g>`}
  return `<g ${exporting?'':'data-id="'+o.id+'"'} transform="${transform}" opacity="${o.opacity??1}">${inside}${!exporting?(o.type==='path'?`<path d="${pathD(o)}" fill="${o.closed||(o.fillColor&&o.fillColor!=='none')?'transparent':'none'}" stroke="transparent" stroke-width="${Math.max(14,o.strokeWidth||3)}" pointer-events="${o.closed||(o.fillColor&&o.fillColor!=='none')?'all':'stroke'}"/>`:`<rect x="0" y="0" width="${o.w||90}" height="${o.h||30}" fill="transparent"/>`):''}</g>`}
 function selectionMarkup(){if(pointer?.kind==='ui12-text-draw'){const s=pointer.start,p=pointer.end||s;return `<rect x="${Math.min(s.x,p.x)}" y="${Math.min(s.y,p.y)}" width="${Math.abs(p.x-s.x)}" height="${Math.abs(p.y-s.y)}" fill="none" stroke="#4777df" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`}let list=selectedObjs();if(!list.length)return '';
  if(typeof uiNodeActive==='function'&&uiNodeActive())return uiNodeMarkup(uiNodeActive());
@@ -1920,9 +2000,9 @@ function pasteSelected(data=internalClipboard,position=null){
 }
 function moveSelectionLayer(toFront){if(!selectedIds.size)return;transact(()=>{let keep=objects.filter(o=>!selectedIds.has(o.id)),pick=objects.filter(o=>selectedIds.has(o.id));objects=toFront?[...keep,...pick]:[...pick,...keep]});showToast(toFront?'Moved selection to front':'Moved selection to back')}
 // Context-menu commands may use the OS clipboard when permission exists; local fallback is always available.
-async function pasteFromContext(){let data=internalClipboard;
+async function pasteFromContext(){const at=contextPoint?{...contextPoint}:null;let data=internalClipboard;
  if(navigator.clipboard?.readText){try{let raw=await navigator.clipboard.readText(),parsed=readClipboardPayload(raw);if(parsed){data=parsed;internalClipboard=parsed}}catch{}}
- pasteSelected(data,contextPoint);
+ pasteSelected(data,at);
 }
 const contextMenu=$('#contextMenu');
 function closeContextMenu(){contextMenu.classList.add('hidden');contextPoint=null}
@@ -1978,9 +2058,9 @@ document.addEventListener('paste',e=>{if(editableClipboardTarget(e))return;
 });
 function alignInspectorButtons(){return `<div class="align-grid">${[['left','Left'],['hcenter','Center X'],['right','Right'],['top','Top'],['vcenter','Center Y'],['bottom','Bottom'],['canvas-h','Page X'],['canvas-v','Page Y'],['canvas-both','Page center'],['distribute-h','Space X'],['distribute-v','Space Y']].map(([id,title])=>`<button type="button" class="btn small" data-align="${id}">${title}</button>`).join('')}</div>`}
 function wireAlignInspector(){document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>alignSelection(b.dataset.align));document.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>flipSelection(b.dataset.flip))}
-var ui1392LockAspect=true;
-document.addEventListener('change',e=>{if(e.target.id==='ui1392AspectLock')ui1392LockAspect=e.target.checked});
-function ui1392AspectMarkup(){return `<label class="ratio-note" style="margin:2px 0 12px;cursor:pointer"><input type="checkbox" id="ui1392AspectLock" ${ui1392LockAspect?'checked':''}> Lock aspect ratio</label><div class="shared-note">Unlock to edit width and height independently. Shift/Alt still unlocks canvas dragging.</div>`}
+var ui1392LockAspect=true,ui145CenterResize=false;
+document.addEventListener('change',e=>{if(e.target.id==='ui1392AspectLock')ui1392LockAspect=e.target.checked;if(e.target.id==='ui145CenterResize')ui145CenterResize=e.target.checked});
+function ui1392AspectMarkup(){return `<label class="ratio-note" style="margin:2px 0 12px;cursor:pointer"><input type="checkbox" id="ui1392AspectLock" ${ui1392LockAspect?'checked':''}> Lock aspect ratio</label><div class="shared-note">Unlock to edit width and height independently. Shift/Alt still unlocks canvas dragging.</div><label class="ratio-note" style="margin:2px 0 12px;cursor:pointer"><input type="checkbox" id="ui145CenterResize" ${ui145CenterResize?'checked':''}> Resize around own center</label>`}
 function renderInspector(){let o=selectedObj(),el=$('#inspector');
  if(selectedIds.size>1){
   const chosen=selectedObjs(),allText=chosen.every(v=>v.type==='text'),allShapes=chosen.every(v=>v.type==='rect'),allIcons=chosen.every(v=>!!byId[v.type]);
@@ -2027,7 +2107,7 @@ function renderInspector(){let o=selectedObj(),el=$('#inspector');
   $('#openSymbolEditor').onclick=()=>openIconWorkspace(o.id);$('#expandSymbol').onclick=()=>expandCompoundIcon(o.id);$('#duplicateSymbol').onclick=duplicate;
   for(const [field,key] of [['symbolX','x'],['symbolY','y'],['symbolWidth','w'],['symbolHeight','h'],['symbolRotation','rotation']]){
    $('#'+field).onchange=e=>{const v=Number(e.target.value);if(!Number.isFinite(v))return;
-    transact(()=>{if(key==='w'||key==='h'){const aspect=o.w/o.h;if(key==='w'){o.w=Math.max(12,v);if(ui1392LockAspect)o.h=o.w/aspect}else{o.h=Math.max(12,v);if(ui1392LockAspect)o.w=o.h*aspect}}else o[key]=v})};
+    transact(()=>{if(key==='w'||key==='h'){const cx=o.x+o.w/2,cy=o.y+o.h/2,aspect=o.w/o.h;if(key==='w'){o.w=Math.max(12,v);if(ui1392LockAspect)o.h=o.w/aspect}else{o.h=Math.max(12,v);if(ui1392LockAspect)o.w=o.h*aspect}if(ui145CenterResize){o.x=cx-o.w/2;o.y=cy-o.h/2}}else o[key]=v})};
   }
   return;
  }
@@ -2122,7 +2202,7 @@ function renderInspector(){let o=selectedObj(),el=$('#inspector');
  bind('opacity','input',e=>{o.opacity=+e.target.value/100;$('#opacityVal').textContent=e.target.value+'%';redraw()});bind('opacity','change',()=>{pushHistory(opacityBefore||snapshot());opacityBefore=null;render()});let opacityBefore=snapshot();
  const lineAtSliderStart=o.type==='arrow'?structuredClone(o):null;
  bind('rotation','input',e=>{if(o.type==='arrow'){const angle=(+e.target.value-lineAngle(lineAtSliderStart))*Math.PI/180,centerX=(lineAtSliderStart.x+lineAtSliderStart.x2)/2,centerY=(lineAtSliderStart.y+lineAtSliderStart.y2)/2;const a=rotatePoint(lineAtSliderStart.x,lineAtSliderStart.y,centerX,centerY,angle),b=rotatePoint(lineAtSliderStart.x2,lineAtSliderStart.y2,centerX,centerY,angle);o.x=a.x;o.y=a.y;o.x2=b.x;o.y2=b.y}else o.rotation=+e.target.value;$('#rotationVal').textContent=e.target.value+'°';redraw()});bind('rotation','change',()=>{pushHistory(rotationBefore||snapshot());rotationBefore=null;render()});let rotationBefore=snapshot();
- ['propX','propY','propW','propH','propX2','propY2','fontSize'].forEach(id=>bind(id,'change',e=>{let val=+e.target.value;if(!Number.isFinite(val))return;transact(()=>{let key={propX:'x',propY:'y',propW:'w',propH:'h',propX2:'x2',propY2:'y2',fontSize:'fontSize'}[id];if(id==='propW'||id==='propH'){if(o.type==='text'&&o.textBoxMode==='fixed'){o[key]=Math.max(.1,val);ui12FitText(o)}else{let old=structuredClone(o),current=id==='propW'?old.w:old.h;const f=Math.max((uiMicroShape(o)||o.type==='text')?uiMicroMin:20,val)/Math.max(.0001,current);if(ui1392LockAspect)scaleObjectSize(o,old,f);else scaleObjectFree(o,old,id==='propW'?f:1,id==='propH'?f:1)}}else{if(id==='fontSize'&&o.type==='text')ui13ApplyBlockStyle(o,'fontSize',ui12Clamp(val,o.pdfSizedText===true?.1:6,160));else o[key]=val}})}));
+ ['propX','propY','propW','propH','propX2','propY2','fontSize'].forEach(id=>bind(id,'change',e=>{let val=+e.target.value;if(!Number.isFinite(val))return;transact(()=>{let key={propX:'x',propY:'y',propW:'w',propH:'h',propX2:'x2',propY2:'y2',fontSize:'fontSize'}[id];if(id==='propW'||id==='propH'){const cx=o.x+o.w/2,cy=o.y+o.h/2;if(o.type==='text'&&o.textBoxMode==='fixed'){o[key]=Math.max(.1,val);ui12FitText(o)}else{let old=structuredClone(o),current=id==='propW'?old.w:old.h;const f=Math.max((uiMicroShape(o)||o.type==='text')?uiMicroMin:20,val)/Math.max(.0001,current);if(ui1392LockAspect)scaleObjectSize(o,old,f);else scaleObjectFree(o,old,id==='propW'?f:1,id==='propH'?f:1)}if(ui145CenterResize){o.x=cx-o.w/2;o.y=cy-o.h/2}}else{if(id==='fontSize'&&o.type==='text')ui13ApplyBlockStyle(o,'fontSize',ui12Clamp(val,o.pdfSizedText===true?.1:6,160));else o[key]=val}})}));
  bind('duplicateProp','click',duplicate);bind('deleteProp','click',deleteSelected);
  bind('bringFront','click',()=>transact(()=>{objects=objects.filter(i=>i.id!==o.id).concat(o)}));bind('sendBack','click',()=>transact(()=>{objects=[o,...objects.filter(i=>i.id!==o.id)]}));wireAlignInspector()}
 function renderLayers(){let el=$('#layersList');if(!el)return;const all=objects.slice().reverse(),rows=window.scifiDenseReady?ui140LayerSlice(all,'simple'):all;el.innerHTML=rows.map(o=>{let label=byId[o.type]?.name||(o.type==='text'?o.text:o.type==='rect'?'Rectangle':o.type==='shape'?((o.shapeKind||'shape')+' shape'):o.type==='qc-card'?('QC · '+(o.label||'checkpoint')):o.type==='plot'?('Plot · '+(o.plot?.type||'bar')):o.type==='path'?'Bézier path':o.type==='symbol'?('Icon · '+(o.name||'compound')):(o.startHead==='none'&&o.endHead==='none'?'Line':'Arrow connector'));return `<div class="layer ${selectedIds.has(o.id)?'active':''}" data-layer="${o.id}"><span class="layericon">${ico(o.type==='text'?'type':o.type==='arrow'?'arrow':o.type==='rect'?'square':'layers',14)}</span><span class="layername">${svgEsc(label)}${o.groupId?' · grouped'+(o.groupStack?.length?' · nested':''):''}</span></div>`}).join('');if(window.scifiDenseReady)ui140LayerNav(el,all.length,'simple',renderLayers);el.querySelectorAll('[data-layer]').forEach(b=>{b.ondblclick=()=>{const o=objects.find(x=>x.id===b.dataset.layer);if(o?.type==='symbol')openIconWorkspace(o.id)};b.onclick=e=>{if(e.shiftKey||e.ctrlKey||e.metaKey){toggleSelected(b.dataset.layer);render()}else if(objects.find(o=>o.id===b.dataset.layer)?.type==='path'){selectIndividual(b.dataset.layer);render()}else setSelected(b.dataset.layer)}})}
@@ -2627,7 +2707,8 @@ $('#alignPicker').onchange=e=>{if(e.target.value)alignSelection(e.target.value);
 $('#pageColor').onchange=e=>setPageColor(e.target.value);$('#transparentBgBtn').onclick=()=>setPageColor(pageBackground==='transparent'?$('#pageColor').value:'transparent');
 $('#mobileAssets').onclick=()=>$('.left').classList.toggle('mobile-open');$('#selectTool').onclick=()=>setTool('select');$('#textTool').onclick=()=>setTool('text');$('#shapePaletteBtn').onclick=()=>toggleShapePalette('geometry');scifiLinePaletteButton.onclick=()=>toggleShapePalette('lines');$('#plotBtn').onclick=()=>plotBuilder();
 $('#zoomOut').onclick=()=>setZoom(zoom-(zoom<=.25?.01:zoom>3?.5:.1));$('#zoomIn').onclick=()=>setZoom(zoom+(zoom<.25?.01:zoom>=3?.5:.1));$('#gridBtn').onclick=()=>{grid=!grid;$('#gridBtn').classList.toggle('active',grid);render()};
-$('#licenseLink').onclick=e=>{e.preventDefault();showLicense()};$('#modalOverlay').addEventListener('click',e=>{if(e.target===$('#modalOverlay')&&!$('#plotConfig'))closeModal()});$('#closeModal').onclick=closeModal;
+$('#licenseLink').onclick=e=>{e.preventDefault();showLicense()};// Backdrop intentionally does not dismiss dialogs; use explicit Close/Cancel or Escape.
+$('#closeModal').onclick=closeModal;
 document.addEventListener('keydown',e=>{if(['pen','polyPen'].includes(activeTool)&&!e.target.closest('input,textarea,[contenteditable]')){
    if(e.key==='Enter'){e.preventDefault();finishPenPath(e.shiftKey);return}
    if(e.key==='Escape'){e.preventDefault();cancelPenPath();return}
@@ -3062,7 +3143,7 @@ for(const a of assets){
 }
 function scifiFamilyOf(asset){return scifiFamilies.get(asset?.familyId)||null}
 function scifiFamilyCount(asset){return scifiFamilyOf(asset)?.members.length||1}
-function scifiFamilyLabel(asset){return scifiFamilyOf(asset)?.label||asset?.name||''}
+function scifiFamilyLabel(asset){return asset?.uploaded&&!asset.builtin?asset.name:scifiFamilyOf(asset)?.label||asset?.name||''}
 function scifiFamilySearch(asset,q){if(!q)return true;const f=scifiFamilyOf(asset);return [f?.label,...asset.searchKeywords,...Object.values(asset.variantMeta||{}),asset.description].filter(Boolean).join(' ').toLowerCase().includes(q)}
 function scifiVisibleFamilyAssets(matched,q){
  const seen=new Set(),out=[];
@@ -3764,7 +3845,7 @@ function nxCleanExtras(o){if(o.fillTexture){const t=uiTextureClean(o.fillTexture
 const nxLoadOld=loadProjectData;loadProjectData=async function(data){const d=structuredClone(data);const visit=a=>{if(!Array.isArray(a))return;for(const o of a){if(!o||typeof o!=='object')continue;nxCleanExtras(o);if(o.type==='symbol')visit(o.children)}};visit(d.elements);for(const p of Array.isArray(d.pages)?d.pages:[])visit(p.elements);for(const a of Array.isArray(d.customIcons)?d.customIcons:[])visit(a.elements);await nxLoadOld(d);for(const p of pages)visit(p.elements);visit(objects);render()};
 // Use a lossless validated clipboard for the new features; preserve internal connectors and nested icon data.
 const nxClipboardOld=readClipboardPayload;readClipboardPayload=function(value){try{if(!value||!value.startsWith(clipboardPrefix))return null;const p=JSON.parse(value.slice(clipboardPrefix.length));if(!['SCiFi','OpenFigure'].includes(p.app)||p.type!=='selection'||!Array.isArray(p.elements)||p.elements.length>SCIFI_PAGE_OBJECT_LIMIT)return null;ui142CheckTree(p.elements,'Clipboard');const items=nxCleanChildren(p.elements.filter(o=>o.type!=='reference'),new Map(),null,0,SCIFI_PAGE_OBJECT_LIMIT);return items.length?{app:'SCiFi',type:'selection',version:1,origin:ui141ClipboardOrigin(p.origin),elements:items}:null}catch{return null}};
-pasteSelected=function(data=internalClipboard,position=null){if(!data?.elements?.length)return false;const source=readClipboardPayload(clipboardPrefix+JSON.stringify(data));if(!source){showToast('Clipboard does not contain valid elements');return false}if(objects.length+source.elements.length>SCIFI_PAGE_OBJECT_LIMIT){showToast(ui142CapacityMessage());return false}const b=nxBounds(source.elements),c=nxCenter(b),offset=ui141PasteOffset(source),at=position||{x:c.x+offset,y:c.y+offset},copy=source.elements,groupMap=new Map(),remap=g=>{if(!groupMap.has(g))groupMap.set(g,'group-'+uid());return groupMap.get(g)};for(const o of copy){if(o.groupId)o.groupId=remap(o.groupId);if(Array.isArray(o.groupStack))o.groupStack=o.groupStack.map(remap);translateObject(o,at.x-c.x,at.y-c.y);o.hidden=false;o.locked=false}transact(()=>{objects.push(...copy);selection(copy.map(o=>o.id))});setTool('select');showToast(copy.length+' editable objects pasted');return true};
+pasteSelected=function(data=internalClipboard,position=null){if(!data?.elements?.length)return false;const source=readClipboardPayload(clipboardPrefix+JSON.stringify(data));if(!source){showToast('Clipboard does not contain valid elements');return false}if(objects.length+source.elements.length>SCIFI_PAGE_OBJECT_LIMIT){showToast(ui142CapacityMessage());return false}const b=nxBounds(source.elements),c=nxCenter(b),offset=ui141PasteOffset(source),at=position||ui145PastePosition(b,{x:c.x+offset,y:c.y+offset}),copy=source.elements,groupMap=new Map(),remap=g=>{if(!groupMap.has(g))groupMap.set(g,'group-'+uid());return groupMap.get(g)};for(const o of copy){if(o.groupId)o.groupId=remap(o.groupId);if(Array.isArray(o.groupStack))o.groupStack=o.groupStack.map(remap);translateObject(o,at.x-c.x,at.y-c.y);o.hidden=false;o.locked=false}transact(()=>{objects.push(...copy);selection(copy.map(o=>o.id))});setTool('select');showToast(copy.length+' editable objects pasted');return true};
 // Clear modal listeners between different dialogs without replacing the original shared body.
 // This also keeps preexisting references to the dialog body valid.
 modal=function(html){const body=$('#modalBody');body.oninput=null;body.onchange=null;const fresh=body.cloneNode(false);body.replaceWith(fresh);nxModal(html)};
@@ -5602,11 +5683,11 @@ function uiCropPlan(o,c){
  return ui13CropPlan(o,c);
 }
 function uiCropApply(o,c){const p=uiCropPlan(o,c);transact(()=>{Object.assign(o,{x:p.x,y:p.y,w:p.w,h:p.h});if(p.crop)o.imageCrop=p.crop;else delete o.imageCrop});}
-const uiCropImportBtn=nxButton('uiCropImport','Image…',()=>{
- const input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp,.tif,.tiff,image/tiff';
- input.onchange=async()=>{if(!input.files?.length)return;try{if(customAssets.length>=MAX_CUSTOM_ICONS)throw Error('Custom image library is full');const a=await readCustomIcon(input.files[0]);if(a.kind!=='raster')throw Error('Choose a PNG, JPEG, WebP or TIFF image');registerCustomAsset(a);if(uiMobileActive)uiMobileSetPanel('');setTool('select');addAsset(a.id,canvasWidth/2,canvasHeight/2);category='My icons';renderCategories();renderAssets();showToast(uiTiffFile(input.files[0])?'TIFF inserted as display PNG · original TIFF unchanged':'Image inserted · select Crop image to adjust')}catch(e){showToast(e.message)}};input.click()
-});uiCropImportBtn.title='Insert a local PNG, JPEG, WebP or TIFF image for a figure (up to 5 MB)';
-const uiCropImportMobile=uiMobileButton($('.toolbar'),'uiCropImportMobile','Insert image…',()=>uiCropImportBtn.onclick());uiCropImportMobile.style.display='none';
+const uiCropImportBtn=nxButton('uiCropImport','Images…',()=>{
+ const owner=ui147ImportOwner(),input=document.createElement('input');input.type='file';input.multiple=true;input.accept='image/png,image/jpeg,image/webp,.tif,.tiff,image/tiff';
+ input.onchange=()=>importIconFiles(input.files,null,{place:true,rasterOnly:true,owner});input.click();
+});uiCropImportBtn.title='Insert one or more local PNG, JPEG, WebP or TIFF images (up to 30 files, 5 MB each)';
+const uiCropImportMobile=uiMobileButton($('.toolbar'),'uiCropImportMobile','Insert images…',()=>uiCropImportBtn.onclick());uiCropImportMobile.style.display='none';
 const uiCropCss=document.createElement('style');uiCropCss.textContent=`.app.ui-mobile #uiCropImportMobile{display:inline-flex!important}.app.ui-mobile #uiCropImport{display:none!important}.ui-crop-preview{width:100%;height:min(38vh,330px);min-height:130px;display:block;background:#e6edf2;border:1px solid #c9d8e3;border-radius:8px;touch-action:none;user-select:none;overscroll-behavior:contain}.ui-crop-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}.ui-crop-fields label{font-size:11px;color:#516c80;display:flex;flex-direction:column;gap:3px;min-width:0}.ui-crop-fields input{width:100%;min-width:0}.ui-crop-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:8px}.ui-crop-note{font-size:12px;color:#536d80}.ui-crop-error{color:#a53636;min-height:1em;font-size:12px}.ui-crop-preview [data-crop-handle]{cursor:crosshair}.ui-crop-preview [data-crop-move]{cursor:move}.ui-mobile-device .ui-crop-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ui-mobile-device .ui-crop-fields input{min-height:44px;font-size:16px}.ui-mobile-device .ui-crop-actions{position:sticky;bottom:0;background:#fff;padding:6px 0}.ui-mobile-device .ui-crop-preview{height:min(34dvh,310px)}`;document.head.append(uiCropCss);
 async function uiCropDialog(id=selectedObj()?.id){
  const o=objects.find(v=>v.id===id),a=uiCropAsset(o);if(!a||o.locked||o.hidden){showToast('Select an unlocked raster image first');return}
@@ -5699,7 +5780,7 @@ function uiSelectionChevron(parent,after,id){const b=document.createElement('but
 const uiLassoDesktop=uiSelectionChevron(uiSelectDesktop.parentElement,uiSelectDesktop,'uiLassoTool'),uiLassoMobile=uiSelectionChevron(uiMobileQuick,uiSelectMobile,'uiMobileLasso');
 for(const b of [uiSelectDesktop,uiSelectMobile]){b.title='Select / rectangle · right-click or use arrow for selection modes';b.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();uiSelectionMenuOpen(b)});b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&(e.altKey||e.shiftKey)){e.preventDefault();uiSelectionMenuOpen(b);uiSelectionMenu.querySelector('button')?.focus()}})}
 document.addEventListener('pointerdown',e=>{if(!uiSelectionMenu.contains(e.target)&&![uiLassoDesktop,uiLassoMobile,uiSelectDesktop,uiSelectMobile].some(b=>b.contains(e.target)))uiSelectionMenuClose()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!uiSelectionMenu.classList.contains('hidden')){e.preventDefault();e.stopImmediatePropagation();const a=uiSelectionAnchor;uiSelectionMenuClose();a?.focus()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!uiSelectionMenu.classList.contains('hidden')){e.preventDefault();e.stopImmediatePropagation();const a=uiSelectionAnchor;uiSelectionMenuClose();a?.focus({preventScroll:true})}},true);
 window.addEventListener('resize',uiSelectionMenuClose);document.addEventListener('scroll',e=>{if(!uiSelectionMenu.contains(e.target))uiSelectionMenuClose()},true);
 function uiLassoModePicker(id,parent,before){const sel=document.createElement('select');sel.id=id;sel.className='ui-lasso-mode';sel.setAttribute('aria-label','Lasso selection mode');sel.title='Select centres inside the loop';sel.innerHTML='<option value="replace">Replace</option><option value="add">Add</option><option value="subtract">Subtract</option>';sel.onchange=()=>{uiLassoMode=sel.value;uiLassoRefresh()};parent.insertBefore(sel,before||null);return sel}
 const uiLassoDesktopMode=uiLassoModePicker('uiLassoMode',uiLassoDesktop.parentElement,uiLassoDesktop.nextSibling),uiLassoMobileMode=uiLassoModePicker('uiMobileLassoMode',uiMobileQuick,uiLassoMobile.nextSibling);
@@ -5745,7 +5826,7 @@ uiCtxGrip.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDef
 // Replace the original mobile-only refresh while retaining the drawing-tool palettes.
 uiMobileFloatRefresh=function(){const s=uiCtxState(),on=!textEditor&&!uiMobilePanel&&!uiMobilePan&&!uiMobileNavigation&&!pointer&&activeTool==='select'&&s.chosen.length>0;uiCtxPalette.classList.toggle('hidden',!on);uiMobileCount.textContent=s.chosen.length+' selected';for(const k of Object.keys(uiCtxButtons))uiCtxButtons[k].disabled=!uiCtxAvailable(k,s);uiCtxButtons.group.hidden=!s.group;uiCtxButtons.ungroup.hidden=!s.wholeGroup;uiCtxButtons.edit.hidden=s.chosen.length>1&&!s.wholeGroup;const label=s.wholeGroup?'Edit group':selectedObj()&&uiCropAsset(selectedObj())?'Crop image':selectedObj()?.type==='text'?'Edit text':'Edit';uiCtxButtons.edit.title=label;uiCtxButtons.edit.setAttribute('aria-label',label);if(!on||(!uiCtxMenu.classList.contains('hidden')&&uiCtxMenuSelection!==s.signature))uiCtxClose();if(on)uiCtxPosition();if(uiMobileActive)for(const el of [penPanel,branchPanel]){if(el.classList.contains('hidden'))continue;const c=canvasShell.getBoundingClientRect(),r=el.getBoundingClientRect();uiMobileFloatPosition(el,el.dataset.mobileMoved?r.left:c.left+6,el.dataset.mobileMoved?r.top:c.top+6)}};
 function uiCtxSchedule(){if(!uiCtxFrame)uiCtxFrame=requestAnimationFrame(()=>{uiCtxFrame=0;uiMobileFloatRefresh()})}
-document.addEventListener('pointerdown',e=>{if(!uiCtxPalette.contains(e.target)&&!uiCtxMenu.contains(e.target)){uiCtxClose();uiCtxSchedule()}},true);for(const t of ['pointerup','pointercancel'])document.addEventListener(t,uiCtxSchedule,true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!uiCtxMenu.classList.contains('hidden')){e.preventDefault();e.stopImmediatePropagation();uiCtxClose();uiCtxButtons.more.focus()}},true);document.addEventListener('scroll',e=>{if(!uiCtxMenu.contains(e.target)){uiCtxClose();uiCtxSchedule()}},true);window.addEventListener('resize',()=>{uiCtxClose();uiCtxSchedule()});window.addEventListener('blur',uiCtxClose);if(typeof ResizeObserver==='function')new ResizeObserver(uiCtxSchedule).observe(canvasShell);
+document.addEventListener('pointerdown',e=>{if(!uiCtxPalette.contains(e.target)&&!uiCtxMenu.contains(e.target)){uiCtxClose();uiCtxSchedule()}},true);for(const t of ['pointerup','pointercancel'])document.addEventListener(t,uiCtxSchedule,true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!uiCtxMenu.classList.contains('hidden')){e.preventDefault();e.stopImmediatePropagation();uiCtxClose();uiCtxButtons.more.focus({preventScroll:true})}},true);document.addEventListener('scroll',e=>{if(!uiCtxMenu.contains(e.target)){uiCtxClose();uiCtxSchedule()}},true);window.addEventListener('resize',()=>{uiCtxClose();uiCtxSchedule()});window.addEventListener('blur',uiCtxClose);if(typeof ResizeObserver==='function')new ResizeObserver(uiCtxSchedule).observe(canvasShell);
 const uiCtxCloseModalBase=closeModal;closeModal=function(){uiCtxCloseModalBase();uiCtxSchedule()};const uiCtxCloseTextBase=closeTextEditor;closeTextEditor=function(save=true){uiCtxCloseTextBase(save);uiCtxSchedule()};
 
 
@@ -7183,10 +7264,10 @@ function ui1399Plan(items,mode,value,scaleStroke=true){
 }
 const ui1399InspectorBase=renderInspector;
 renderInspector=function(){
- ui1399InspectorBase();const items=selectedObjs();if(items.length<2)return;
+ ui1399InspectorBase();const items=selectedObjs();if(!items.length)return;
  try{ui1399Validate(items)}catch{return}
  const root=$('#inspector'),section=document.createElement('div');section.className='section';
- section.innerHTML='<div class="section-title">Resize individually</div><div class="shared-note">Keep each selected object’s center fixed. Useful for scatter-plot markers. Aspect ratios and relative positions are preserved.</div><div class="field"><label for="ui1399Mode">Size method</label><select id="ui1399Mode"><option value="percent">Scale by percentage</option><option value="width">Set common width (px)</option><option value="height">Set common height (px)</option></select></div><div class="field"><label for="ui1399Size" id="ui1399SizeLabel">Scale (%)</label><input id="ui1399Size" type="number" min="0.0001" max="1000000" step="any" value="100"/></div><label class="ratio-note"><input type="checkbox" id="ui1399Stroke" checked> Scale outlines too</label><button type="button" class="btn primary" id="ui1399Apply" style="width:100%;margin-top:8px">Resize at own centers</button><div class="shared-note" id="ui1399Error" role="status" aria-live="polite"></div>';
+ section.innerHTML='<div class="section-title">Resize at own center(s)</div><div class="shared-note">Keep each selected object’s center fixed. Useful for scatter-plot markers. Aspect ratios and relative positions are preserved.</div><div class="field"><label for="ui1399Mode">Size method</label><select id="ui1399Mode"><option value="percent">Scale by percentage</option><option value="width">Set common width (px)</option><option value="height">Set common height (px)</option></select></div><div class="field"><label for="ui1399Size" id="ui1399SizeLabel">Scale (%)</label><input id="ui1399Size" type="number" min="0.0001" max="1000000" step="any" value="100"/></div><label class="ratio-note"><input type="checkbox" id="ui1399Stroke" checked> Scale outlines too</label><button type="button" class="btn primary" id="ui1399Apply" style="width:100%;margin-top:8px">Resize at own centers</button><div class="shared-note" id="ui1399Error" role="status" aria-live="polite"></div>';
  const anchor=$('#uiPreciseBtn')?.closest('.section');if(anchor)anchor.after(section);else root.prepend(section);uiPropsDecorate();
  const mode=$('#ui1399Mode'),size=$('#ui1399Size'),err=$('#ui1399Error'),button=$('#ui1399Apply');
  const validate=()=>{try{ui140ValidateResize(selectedObjs(),mode.value,size.valueAsNumber,$('#ui1399Stroke').checked);err.textContent='';button.disabled=false}catch(e){err.textContent=e.message;button.disabled=true}};
@@ -7273,8 +7354,24 @@ function ui140DeleteIcon(id){
  assetPage=0;renderCategories();renderAssets();showToast(referenced?'Icon removed from library; placed artwork retained':'Custom icon deleted');return true;
 }
 function ui140DeleteButton(id){const b=document.createElement('button');b.type='button';b.className='ui140-delete-icon';b.textContent='×';b.setAttribute('aria-label','Delete custom icon: '+byId[id].name);b.title=b.getAttribute('aria-label');b.onclick=e=>{e.stopPropagation();ui140DeleteIcon(id)};return b}
-const ui140AssetRenderBase=renderAssets;renderAssets=function(){ui140AssetRenderBase();for(const tile of $('#assets').querySelectorAll('[data-asset]')){const a=byId[tile.dataset.asset];if(a?.uploaded&&!a.builtin&&!a.libraryHidden){tile.parentElement.append(ui140DeleteButton(a.id));tile.parentElement.classList.add('ui140-deletable');tile.oncontextmenu=e=>{e.preventDefault();ui140DeleteIcon(a.id)}}}};
+// Rename only library metadata: retain stable asset IDs, existing placed artwork and family membership.
+function ui146RenameIcon(id){
+ const a=byId[id];if(!a?.uploaded||a.builtin||a.libraryHidden)return false;
+ const value=prompt('Rename custom icon:',a.name);if(value===null)return false;
+ const name=value.trim().slice(0,60);if(!name){showToast('Enter a non-empty icon name');return false}if(name===a.name)return false;
+ a.name=name;const fam=scifiFamilyOf(a);if(fam?.members.length===1&&fam.members[0].id===id){a.familyName=name;fam.label=name}
+ renderAssets();renderInspector();renderLayers();showToast('Custom icon renamed · save project to persist');return true;
+}
+function ui146RenameButton(a){const b=document.createElement('button');b.type='button';b.className='ui146-rename-icon';b.setAttribute('aria-label','Rename custom icon: '+a.name);b.title=b.getAttribute('aria-label');b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';b.onclick=e=>{e.stopPropagation();ui146RenameIcon(a.id)};return b}
+const ui140AssetRenderBase=renderAssets;renderAssets=function(){ui140AssetRenderBase();for(const tile of $('#assets').querySelectorAll('[data-asset]')){const a=byId[tile.dataset.asset];if(a?.uploaded&&!a.builtin&&!a.libraryHidden){tile.parentElement.append(ui140DeleteButton(a.id),ui146RenameButton(a));tile.parentElement.classList.add('ui140-deletable');tile.oncontextmenu=e=>{e.preventDefault();ui140DeleteIcon(a.id)}}}};
 const ui140DeleteStyle=document.createElement('style');ui140DeleteStyle.textContent='.ui140-delete-icon{position:absolute;top:3px;left:3px;z-index:2;width:24px;height:24px;display:grid;place-items:center;line-height:1;font-size:19px;color:#855050;background:#fff;border:1px solid #d6e1ea;border-radius:5px;cursor:pointer;padding:0}.ui140-delete-icon:hover{background:#fce5e5;color:#a52c2c}.ui140-delete-icon:focus-visible{outline:2px solid #527a94;outline-offset:1px}.ui140-deletable .asset{padding-top:27px!important}';document.head.append(ui140DeleteStyle);
+const ui146Style=document.createElement('style');ui146Style.textContent=`
+.ui146-rename-icon,.ui146-delete-page{position:absolute;display:grid;place-items:center;z-index:2;width:24px;height:24px;padding:0;border:1px solid #d6e1ea;border-radius:5px;background:#fff;cursor:pointer;line-height:1;color:#55718a}
+.ui146-rename-icon{top:3px;left:30px}.ui146-rename-icon:hover{background:#e8f1f8;color:#24566b}
+.ui146-page-card{position:relative;flex:0 0 auto;min-width:0}.ui146-page-card>.page-item{padding-right:29px}.ui146-delete-page{top:4px;right:4px;color:#a55050}.ui146-delete-page:hover:not(:disabled){background:#fce5e5;color:#a52c2c}.ui146-delete-page:disabled{opacity:.35;cursor:not-allowed}
+.ui146-rename-icon:focus-visible,.ui146-delete-page:focus-visible{outline:2px solid #527a94;outline-offset:1px}
+.app #assets[data-thumbnail-size=compact] .ui140-delete-icon,.app #assets[data-thumbnail-size=compact] .ui146-rename-icon{width:20px;height:20px;top:2px}.app #assets[data-thumbnail-size=compact] .ui140-delete-icon{left:2px}.app #assets[data-thumbnail-size=compact] .ui146-rename-icon{left:24px}
+`;document.head.append(ui146Style);
 renderAssets();
 
 
@@ -7294,7 +7391,20 @@ function ui141PagePaint(){for(const id of ui141Pages)if(!pages.some(p=>p.id===id
 function ui141ClearPages(){ui141Pages.clear();ui141PageAnchor=null;ui141PageMode=false}
 ui141PageModeButton.onclick=()=>{if(activeGroupEditId||iconWorkspace)return showToast('Finish group or icon editing first');ui141PageMode=!ui141PageMode;if(!ui141PageMode)ui141ClearPages();else{ui141Pages.add(activePageId);ui141PageAnchor=activePageId}ui141PagePaint()};
 const ui141RenderPagesBase=renderPages;renderPages=function(){if(ui141PageOwner!==pages){ui141PageOwner=pages;ui141ClearPages()}ui141RenderPagesBase();ui141PagePaint();for(const b of $('#pageStrip').querySelectorAll('[data-page]')){b.onclick=e=>{if(activeGroupEditId||iconWorkspace)return showToast('Finish group or icon editing first');const id=b.dataset.page;if(e.shiftKey){const start=pages.findIndex(p=>p.id===(ui141PageAnchor||activePageId)),end=pages.findIndex(p=>p.id===id);if(!e.ctrlKey&&!e.metaKey)ui141Pages.clear();for(let i=Math.min(start<0?end:start,end);i<=Math.max(start,end);i++)ui141Pages.add(pages[i].id);ui141PagePaint()}else if(e.ctrlKey||e.metaKey||ui141PageMode){if(ui141Pages.has(id))ui141Pages.delete(id);else ui141Pages.add(id);ui141PageAnchor=id;ui141PagePaint()}else{ui141ClearPages();ui141PageAnchor=id;activatePage(id);ui141PagePaint()}};b.ondblclick=()=>{if(ui141PageMode||ui141Pages.size)return;activatePage(b.dataset.page);renameCurrentPage()}}};
-const ui141DeletePageBase=removeCurrentPage;removeCurrentPage=function(){if(!ui141Pages.size)return ui141DeletePageBase();if(activeGroupEditId||iconWorkspace)return showToast('Finish group or icon editing first');const ids=new Set(ui141Pages);if(pages.every(p=>ids.has(p.id)))return showToast('Keep at least one page');if(!confirm('Delete '+ids.size+' selected page(s)? This cannot be undone.'))return;closeTextEditor(true);storeCurrentPage();const idx=pages.findIndex(p=>p.id===activePageId),dest=ids.has(activePageId)?pages.slice(idx+1).find(p=>!ids.has(p.id))||pages.slice(0,idx).reverse().find(p=>!ids.has(p.id)):activePage();ui141ClearPages();if(dest.id!==activePageId)activatePage(dest.id);pages=pages.filter(p=>!ids.has(p.id));ui141PageOwner=pages;render();showToast(ids.size+' pages deleted')};
+function ui146DeletePages(requested){
+ if(activeGroupEditId||iconWorkspace){showToast('Finish group or icon editing first');return false}
+ const ids=new Set(pages.filter(p=>requested.has(p.id)).map(p=>p.id));if(!ids.size)return false;
+ if(ids.size>=pages.length){showToast('Keep at least one page');return false}
+ const single=ids.size===1?pages.find(p=>ids.has(p.id)):null;
+ if(!confirm((single?'Delete page “'+single.name+'”?':'Delete '+ids.size+' selected pages?')+' This cannot be undone.'))return false;
+ closeTextEditor(true);storeCurrentPage();const idx=pages.findIndex(p=>p.id===activePageId);
+ const dest=ids.has(activePageId)?pages.slice(idx+1).find(p=>!ids.has(p.id))||pages.slice(0,idx).reverse().find(p=>!ids.has(p.id)):activePage();
+ ui141ClearPages();if(dest.id!==activePageId)activatePage(dest.id);
+ pages=pages.filter(p=>!ids.has(p.id));ui141PageOwner=pages;render();showToast(ids.size===1?'Page deleted':ids.size+' pages deleted');return true;
+}
+removeCurrentPage=function(){return ui146DeletePages(ui141Pages.size?new Set(ui141Pages):new Set([activePageId]))};
+// Delegation works both for cached thumbnails and after a page-list rebuild.
+$('#pageStrip').addEventListener('click',e=>{const b=e.target.closest?.('[data-remove-page]');if(!b)return;e.preventDefault();e.stopPropagation();if(!b.disabled)ui146DeletePages(new Set([b.dataset.removePage]))});
 $('#deletePageBtn').onclick=()=>removeCurrentPage();
 const ui141PageStyle=document.createElement('style');ui141PageStyle.textContent='.page-item.ui141-page-selected{outline:2px solid #4777df;outline-offset:-2px;background:#dce9ff!important}.page-item.ui141-page-selected .page-number{background:#4777df;color:white}';document.head.append(ui141PageStyle);
 function ui141ContourMetadata(o,v=o){if(o.otherContours?.length&&Array.isArray(v.pdfContourClosed)&&v.pdfContourClosed.length===o.otherContours.length)o.pdfContourClosed=v.pdfContourClosed.map(Boolean);else delete o.pdfContourClosed;if(v.pdfFillRule==='nonzero'||v.pdfFillRule==='evenodd')o.pdfFillRule=v.pdfFillRule;else delete o.pdfFillRule}
@@ -7356,6 +7466,41 @@ renderInspector=function(){
  el('ui143Reset').onclick=()=>commit(()=>{branches.forEach(o=>{delete o.userAdjusted;delete o.attachEnd});reflow()});
  el('ui143ScaleApply').onclick=()=>{try{const scale=ui143Num(el('ui143Scale').valueAsNumber,.01,10000)/100,stroke=el('ui143ScaleStroke').checked,cx=(t.x+t.x2)/2,cy=(t.y+t.y2)/2;const plan=whole.map(o=>({o,x:cx+(o.x-cx)*scale,y:cy+(o.y-cy)*scale,x2:cx+(o.x2-cx)*scale,y2:cy+(o.y2-cy)*scale,strokeWidth:stroke?Math.max(.1,(o.strokeWidth||3)*scale):o.strokeWidth,headSize:stroke&&o!==t?Math.max(.1,(o.headSize??head)*scale):o.headSize}));if(plan.some(p=>[p.x,p.y,p.x2,p.y2].some(v=>!Number.isFinite(v)||Math.abs(v)>10000)||Math.hypot(p.x2-p.x,p.y2-p.y)<.1||p.strokeWidth>35||(p.headSize??0)>100))throw Error('Resulting connector exceeds the supported size, coordinate or stroke range.');commit(()=>{for(const p of plan){const {o,...data}=p;Object.assign(o,data)}if(stroke)t.branchHeadSize=Math.max(.1,head*scale);ui143RefreshTransformedBranches(objects,whole.map(o=>o.id));selection(whole.map(o=>o.id))})}catch(e){el('ui143BranchError').textContent=e.message}};
 };
+
+
+/* v26.13.9.16 — view-aware paste and stable Escape navigation. */
+function ui145Viewport(){
+ const r=canvasShell.getBoundingClientRect(),m=stage.getScreenCTM();if(!m||!canvasShell.clientWidth||!canvasShell.clientHeight)return null;
+ const vv=window.visualViewport,x=Math.max(r.left+canvasShell.clientLeft,vv?.offsetLeft||0),y=Math.max(r.top+canvasShell.clientTop,vv?.offsetTop||0),right=Math.min(r.left+canvasShell.clientLeft+canvasShell.clientWidth,(vv?.offsetLeft||0)+(vv?.width||innerWidth)),bottom=Math.min(r.top+canvasShell.clientTop+canvasShell.clientHeight,(vv?.offsetTop||0)+(vv?.height||innerHeight));
+ if(right<=x||bottom<=y)return null;
+ const a=new DOMPoint(x,y).matrixTransform(m.inverse()),b=new DOMPoint(right,bottom).matrixTransform(m.inverse());return {left:a.x,top:a.y,right:b.x,bottom:b.y,screenX:(x+right)/2,screenY:(y+bottom)/2};
+}
+function ui145PastePosition(b,preferred){
+ const v=ui145Viewport();if(!v)return preferred;
+ const halfW=(b.right-b.left)/2,halfH=(b.bottom-b.top)/2;
+ const fits=(p,r)=>p.x-halfW>=r.left-1e-6&&p.x+halfW<=r.right+1e-6&&p.y-halfH>=r.top-1e-6&&p.y+halfH<=r.bottom+1e-6;
+ // A visible intended location (including a deliberate pasteboard position) wins.
+ if(fits(preferred,v))return preferred;
+ const page={left:Math.max(v.left,0),top:Math.max(v.top,0),right:Math.min(v.right,canvasWidth),bottom:Math.min(v.bottom,canvasHeight)};
+ // Prefer the visible page, if there is a usable intersection. If only pasteboard is visible,
+ // place there instead of scrolling unexpectedly. Never shrink artwork to fit the view.
+ const target=page.right>page.left&&page.bottom>page.top?page:v;
+ const axis=(lo,hi,viewLo,viewHi,half)=>{
+  const mid=(lo+hi)/2,span=viewHi-viewLo,diameter=2*half;
+  if(diameter>span)return (viewLo+viewHi)/2;
+  // When the page is only a thin sliver of the visible workspace, use the
+  // pasteboard as necessary to keep the whole selection visible.
+  const pad=Math.max(0,Math.min(12/Math.max(.01,zoom),(span-diameter)/2));
+  return Math.max(viewLo+half+pad,Math.min(viewHi-half-pad,mid));
+ };
+ return {x:axis(target.left,target.right,v.left,v.right,halfW),y:axis(target.top,target.bottom,v.top,v.bottom,halfH)};
+}
+// Preserve the same world coordinate under the viewport center on Escape, even
+// when a cancelled group edit restores page dimensions or pasteboard extents.
+// A real page/studio transition retains its own existing navigation policy.
+function ui145ViewAnchor(){const v=ui145Viewport(),m=stage.getScreenCTM();if(!v||!m)return null;return {page:activePageId,workspace:iconWorkspace,zoom,point:new DOMPoint(v.screenX,v.screenY).matrixTransform(m.inverse())}}
+function ui145RestoreView(a){if(!a||a.page!==activePageId||a.workspace!==iconWorkspace)return;if(zoom!==a.zoom)setZoom(a.zoom);const v=ui145Viewport(),m=stage.getScreenCTM();if(!v||!m)return;const p=a.point.matrixTransform(m);canvasShell.scrollLeft+=p.x-v.screenX;canvasShell.scrollTop+=p.y-v.screenY}
+window.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;const anchor=ui145ViewAnchor();if(anchor)requestAnimationFrame(()=>ui145RestoreView(anchor))},true);
 
 const ui138ZoomBase=setZoom;setZoom=function(v){ui138ZoomBase(v);if(!pointer&&selectedObjs().some(o=>o.type==='arrow'))redraw()};
 render();nx207CenterPage();

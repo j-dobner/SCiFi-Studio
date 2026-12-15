@@ -1,5 +1,16 @@
 # Changelog
 
+## v26.13.9.18-dev — 2026-12-15
+
+Cumulative increments v26.13.9.15 through v26.13.9.18:
+
+- Correct open arrowhead junction geometry, including thick and very short arrows and branching connectors.
+- Paste copied objects into the visible viewport when the original placement is off-screen; preserve same-size cross-page positions when visible.
+- Keep the viewport steady on Escape; allow single-object center-anchored resizing; prevent backdrop clicks from dismissing editing dialogs.
+- Rename custom icons without changing their stable identifiers or existing artwork; add confirmed individual page deletion directly from thumbnails.
+- Import multiple raster images through the image picker or canvas drag-and-drop (SVG also supported on drop), preserve image aspect ratios and stored resolution, arrange each batch in a non-overlapping grid within the visible area, select the inserted objects and undo placement as a single action. Existing limits: 30 files per batch, 5 MB per file.
+- Retain earlier v26.13.9.14 improvements and all 910 CC0 illustrations. Native PDF editing still has explicit unsupported-operation fallbacks; physical-device testing remains outstanding.
+
 ## v26.13.9.14-dev — 2026-12-09
 
 Cumulative increments v26.13.9 through v26.13.9.14:
